@@ -257,6 +257,12 @@ public final class StallBuyerGui extends MarketGui {
             finish(plugin.getTradeService().buy(viewer, point, l.id(), amount), l);
             return;
         }
+        // 2026-11-30: a confirmation for a price the buyer cannot pay is pointless: say so here and do not open it.
+        var economy = plugin.getEconomy();
+        if (economy.isPresent() && !economy.get().has(viewer, total)) {
+            plugin.getMarketMessages().send(viewer, "trade-no-money");
+            return;
+        }
         List<String> summary = lines("gui-confirm-buy-summary", "item", l.template().getType().name(),
                 "amount", String.valueOf(amount), "total", plugin.getMarketStyle().money(total));
         new StallConfirmGui(plugin, viewer, point.claimId(), t("gui-confirm-buy-title"), summary,
