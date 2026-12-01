@@ -96,7 +96,7 @@ public class NpcListener implements Listener {
 
             var dialogue = plugin.getNpcDialogueManager();
             var mood = dialogue.moodOf(player.getUniqueId());
-            if (dialogue.tryReject(player, mood)) {
+            if (dialogue.tryReject(player, mood, npcData.name())) {
                 switch (npcData.type().toLowerCase()) {
                     case "banker" -> dialogue.sayBankerDismiss(player);
                     case "caravaner" -> dialogue.sayCaravanerDismiss(player);
@@ -128,7 +128,7 @@ public class NpcListener implements Listener {
                     }
                 }
             }
-            dialogue.maybeSayAmbient(player, mood);
+            dialogue.maybeSayAmbient(player, mood, npcData.name());
         }
     }
 }
