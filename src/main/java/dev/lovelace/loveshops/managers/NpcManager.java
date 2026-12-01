@@ -597,9 +597,31 @@ public class NpcManager {
         }
     }
 
+    /** The event NPC of a spawn point the provider still keeps (hidden between events), or null. */
+    private NpcHandle hiddenEventNpc(NpcData npc) {
+        String key = trackedKeys.get(npc.uuid());
+        if (key != null) {
+            NpcHandle byKey = bridge().byKey(key).orElse(null);
+            if (byKey != null) return byKey;
+            trackedKeys.remove(npc.uuid(), key);
+        }
+        List<NpcHandle> tagged = bridge().withTag(NpcTags.UUID, npc.uuid().toString());
+        return tagged.isEmpty() ? null : tagged.get(0);
+    }
+
     private void createEventNpc(NpcData npc) {
         World world = Bukkit.getWorld(npc.world());
         if (world == null) return;
+        // 2026-11-30: between events the NPC is only hidden (despawn), never removed, so the name, skin (a name or a
+        // ready texture), place and hologram the owner set up in the provider survive every event and restart.
+        // Before it was destroyed and rebuilt from the row, which only knew the skin NAME: a texture skin and later
+        // edits were lost each time.
+        NpcHandle hidden = hiddenEventNpc(npc);
+        if (hidden != null) {
+            trackedKeys.put(npc.uuid(), hidden.key());
+            if (!hidden.spawned()) hidden.spawn();
+            return;
+        }
         try {
             Location loc = new Location(world, npc.x(), npc.y(), npc.z(), npc.yaw(), npc.pitch());
             if (!loc.getChunk().isLoaded()) loc.getChunk().load();
@@ -623,10 +645,17 @@ public class NpcManager {
         }
         if (key == null) return;
         NpcHandle current = bridge().byKey(key).orElse(null);
-        if (current != null && !rememberName(npc, current)) return;
-        try {
-            bridge().remove(key);
+        if (current == null) {
             trackedKeys.remove(npc.uuid(), key);
+            return;
+        }
+        // Schedulers call this every 30 s for an inactive event: an already hidden NPC needs nothing.
+        if (!current.spawned()) return;
+        if (!rememberName(npc, current)) return;
+        try {
+            // Hidden, not removed: the provider keeps place, name, skin, tags and hologram for the next event.
+            current.despawn();
+            trackedKeys.put(npc.uuid(), key);
         } catch (Exception e) {
             plugin.getLogger().warning("Не удалось убрать NPC события " + npc.type() + ": " + e.getMessage());
         }
@@ -760,6 +789,12 @@ public class NpcManager {
             NpcData row = NpcLookup.resolve(loadedNpcs, orphan).data();
             if (row != null && !rememberName(row, orphan)) {
                 trackedKeys.put(row.uuid(), orphan.key());
+                continue;
+            }
+            if (row != null) {
+                // The spawn point still exists: keep the NPC (and the look set up for it), only hide it until its event.
+                trackedKeys.put(row.uuid(), orphan.key());
+                orphan.despawn();
                 continue;
             }
             try {
