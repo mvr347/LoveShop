@@ -55,6 +55,10 @@ public class NpcDialogueManager {
      * объяснения причины.
      */
     public boolean tryReject(Player player, Mood mood) {
+        return tryReject(player, mood, "Торговец");
+    }
+
+    public boolean tryReject(Player player, Mood mood, String npcName) {
         if (!plugin.getConfig().getBoolean("npc-dialogue.reject.enabled", true)) {
             return false;
         }
@@ -66,11 +70,15 @@ public class NpcDialogueManager {
         if (key == null) {
             return false;
         }
-        return say(player, key);
+        return say(player, key, List.of(), npcName);
     }
 
     /** С настроенным шансом говорит фразу под настроение, не блокируя взаимодействие. */
     public void maybeSayAmbient(Player player, Mood mood) {
+        maybeSayAmbient(player, mood, "Торговец");
+    }
+
+    public void maybeSayAmbient(Player player, Mood mood, String npcName) {
         if (mood == Mood.NEUTRAL || !plugin.getConfig().getBoolean("npc-dialogue.ambient.enabled", true)) {
             return;
         }
@@ -85,7 +93,7 @@ public class NpcDialogueManager {
             case NEUTRAL -> null;
         };
         if (key != null) {
-            say(player, key);
+            say(player, key, List.of(), npcName);
         }
     }
 
@@ -199,6 +207,19 @@ public class NpcDialogueManager {
     }
 
     private boolean say(Player player, String configPath, List<String> defaults) {
+        return say(player, configPath, defaults, speakerFor(configPath));
+    }
+
+    /** Who speaks a line whose text names nobody: taken from the kind of NPC the config path belongs to. */
+    static String speakerFor(String configPath) {
+        if (configPath.startsWith("banker.")) return "Банкир";
+        if (configPath.startsWith("wanderer.")) return "Странник";
+        if (configPath.startsWith("caravan.")) return "Торговец каравана";
+        return "Торговец";
+    }
+
+    /** Every NPC line goes out as {@code [Name] >> text} (2026-11-30), whatever prefix the config line carries. */
+    private boolean say(Player player, String configPath, List<String> defaults, String npcName) {
         List<String> messages = plugin.getConfig().getStringList(configPath);
         if (messages.isEmpty()) {
             messages = defaults;
@@ -206,7 +227,7 @@ public class NpcDialogueManager {
         if (messages == null || messages.isEmpty()) {
             return false;
         }
-        MessageUtils.sendMessage(player, messages.get(random.nextInt(messages.size())));
+        player.sendMessage(dev.lovelace.loveshops.utils.NpcChat.line(messages.get(random.nextInt(messages.size())), npcName));
         return true;
     }
 }
