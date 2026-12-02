@@ -21,4 +21,19 @@ class NpcChatTest {
     void aLineWithoutPrefixGetsTheNpcName() {
         assertEquals("[Трактирщик] >> Проваливай.", plain("&cПроваливай.", "Трактирщик"));
     }
+
+    @Test
+    void ordinaryTextIsNotMangled() {
+        assertEquals("[Трактирщик] >> Цена <100 монет, а >50 вдвое.", plain("Цена <100 монет, а >50 вдвое.", "Трактирщик"));
+        assertEquals("[Трактирщик] >> Tom &zo", plain("Tom &zo", "Трактирщик"));
+        assertEquals("[Трактирщик] >> [Важно] Сегодня закрыто.", plain("[Важно] Сегодня закрыто.", "Трактирщик"));
+        assertEquals("[Важно] >> Сегодня закрыто.", plain("[Важно]: Сегодня закрыто.", "Трактирщик"));
+    }
+
+    @Test
+    void hexColoursAndColouredNamesAreCleaned() {
+        assertEquals("[Егор] >> Здравствуй.", plain("&#ff8800[Егор] &fЗдравствуй.", null));
+        assertEquals("[Егор] >> Здравствуй.", plain("Здравствуй.", "&6Егор"));
+        assertEquals("[Егор] >> Здравствуй.", plain("Здравствуй.", "<gold>Егор</gold>"));
+    }
 }

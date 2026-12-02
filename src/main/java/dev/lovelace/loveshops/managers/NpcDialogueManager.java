@@ -207,7 +207,15 @@ public class NpcDialogueManager {
     }
 
     private boolean say(Player player, String configPath, List<String> defaults) {
-        return say(player, configPath, defaults, "Торговец");
+        return say(player, configPath, defaults, speakerFor(configPath));
+    }
+
+    /** Who speaks a line whose text names nobody: taken from the kind of NPC the config path belongs to. */
+    static String speakerFor(String configPath) {
+        if (configPath.startsWith("banker.")) return "Банкир";
+        if (configPath.startsWith("wanderer.")) return "Странник";
+        if (configPath.startsWith("caravan.")) return "Торговец каравана";
+        return "Торговец";
     }
 
     /** Every NPC line goes out as {@code [Name] >> text} (2026-11-30), whatever prefix the config line carries. */

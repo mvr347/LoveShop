@@ -12,23 +12,36 @@ import java.util.regex.Pattern;
  * prefix a line already carries is read as the speaker, colours are dropped, and the line is rebuilt in the one style.
  */
 public final class NpcChat {
-    private static final Pattern COLOUR = Pattern.compile("<[^<>]*>|[&§][0-9a-fk-orA-FK-OR]");
-    private static final Pattern SPEAKER = Pattern.compile("^\\s*\\[([^\\]]{1,48})\\]\\s*(?:»|>>|:)?\\s*(.*)$", Pattern.DOTALL);
+    /** One colour or style mark: a MiniMessage tag with a plain name, a legacy &x / §x code, or &#rrggbb. */
+    private static final String MARK = "(?:</?[a-zA-Z_#0-9:]{1,24}>|&#[0-9a-fA-F]{6}|[&§][0-9a-fk-orA-FK-OR])";
+    private static final Pattern COLOUR = Pattern.compile(MARK);
+    /** marks, [Name], marks, an optional separator, the text. */
+    private static final Pattern LEAD = Pattern.compile(
+            "^\\s*((?:" + MARK + "\\s*)*)\\[([^\\]]{1,48})\\]((?:\\s*" + MARK + ")*)\\s*(»|>>|:)?\\s*(.*)$", Pattern.DOTALL);
 
     private NpcChat() {
     }
 
-    /** The chat component for a raw config line; {@code fallbackName} is the speaker when the line names none. */
+    private static String strip(String text) {
+        return COLOUR.matcher(text == null ? "" : text).replaceAll("").trim();
+    }
+
+    /**
+     * The chat component for a raw config line. A leading {@code [Name]} is the speaker when it is coloured or followed
+     * by a separator ("[Важно] ..." plain text stays text); otherwise {@code fallbackName} speaks.
+     */
     public static Component line(String raw, String fallbackName) {
-        String plain = COLOUR.matcher(raw == null ? "" : raw).replaceAll("").trim();
-        String name = fallbackName == null || fallbackName.isBlank() ? "NPC" : fallbackName.trim();
-        Matcher m = SPEAKER.matcher(plain);
-        if (m.matches()) {
-            name = m.group(1).trim();
-            plain = m.group(2).trim();
+        String name = strip(fallbackName);
+        if (name.isEmpty()) name = "NPC";
+        String body = raw == null ? "" : raw;
+        Matcher m = LEAD.matcher(body);
+        if (m.matches() && (!m.group(1).isEmpty() || !m.group(3).isEmpty() || m.group(4) != null)) {
+            String speaker = strip(m.group(2));
+            if (!speaker.isEmpty()) name = speaker;
+            body = m.group(5);
         }
         return Component.text("[" + name + "]", NamedTextColor.GOLD)
                 .append(Component.text(" >> ", NamedTextColor.DARK_GRAY))
-                .append(Component.text(plain, NamedTextColor.GRAY));
+                .append(Component.text(strip(body), NamedTextColor.GRAY));
     }
 }
