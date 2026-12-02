@@ -46,6 +46,8 @@ public class NpcManager {
      */
     public static final Set<String> EPHEMERAL_TYPES = Set.of("caravaner", "lostcaravan", "wanderer");
     private static final String TAG_EPHEMERAL = "loveshops_ephemeral";
+    /** Event NPCs already hidden in this run: the 30-second scheduler does nothing more for them until their event. */
+    private final Set<UUID> hiddenEvent = ConcurrentHashMap.newKeySet();
 
     public static boolean isEphemeralType(String type) {
         return type != null && EPHEMERAL_TYPES.contains(type.toLowerCase(Locale.ROOT));
@@ -485,7 +487,8 @@ public class NpcManager {
                 NpcSpec spec = NpcSpec.at(NpcText.section(npc.name()), loc).withTags(tagsOf(npc.uuid(), npc.type()));
                 if (npc.skinOwner() != null && !npc.skinOwner().isEmpty()) spec = spec.withSkinName(npc.skinOwner());
                 // create() spawns the NPC where we ask for it.
-                bridge().create(spec).ifPresent(created -> trackedKeys.put(npc.uuid(), created.key()));
+                hiddenEvent.remove(npc.uuid());
+            bridge().create(spec).ifPresent(created -> trackedKeys.put(npc.uuid(), created.key()));
                 return;
             }
 
@@ -518,7 +521,7 @@ public class NpcManager {
         NpcData known = loadedNpcs.get(npcUuid);
         if (known != null && isEphemeralType(known.type())) {
             // Schedulers call this every 30 s for an inactive event: nothing tracked means nothing to scan for.
-            if (trackedKeys.containsKey(npcUuid)) destroyEphemeral(known);
+            if (!hiddenEvent.contains(npcUuid)) destroyEphemeral(known);
             return;
         }
         Entity entity = spawnedEntities.get(npcUuid);
@@ -549,11 +552,16 @@ public class NpcManager {
         if (entity != null && entity.isValid()) {
             entity.remove();
         }
+        hiddenEvent.remove(npcUuid);
         String key = trackedKeys.remove(npcUuid);
         if (key == null) key = npcKey;
-        if (key == null) return;
         try {
-            bridge().remove(key);
+            if (key != null) {
+                bridge().remove(key);
+            } else if (bridge().available()) {
+                // An event spawn point has no bound key: its hidden provider NPC is found by the row tag.
+                for (NpcHandle leftover : bridge().withTag(NpcTags.UUID, npcUuid.toString())) bridge().remove(leftover.key());
+            }
         } catch (Exception e) {
             plugin.getLogger().warning("Не удалось уничтожить NPC: " + e.getMessage());
         }
@@ -619,6 +627,7 @@ public class NpcManager {
         NpcHandle hidden = hiddenEventNpc(npc);
         if (hidden != null) {
             trackedKeys.put(npc.uuid(), hidden.key());
+            hiddenEvent.remove(npc.uuid());
             if (!hidden.spawned()) hidden.spawn();
             return;
         }
@@ -637,6 +646,8 @@ public class NpcManager {
 
     /** Removes the event NPC for good (not hidden): open menus are closed first. */
     private void destroyEphemeral(NpcData npc) {
+        // Already hidden in this run: nothing more to do until the event comes again.
+        if (hiddenEvent.contains(npc.uuid())) return;
         closeMenus(npc.type());
         String key = trackedKeys.get(npc.uuid());
         if (key == null && bridge().available()) {
@@ -649,13 +660,14 @@ public class NpcManager {
             trackedKeys.remove(npc.uuid(), key);
             return;
         }
-        // Schedulers call this every 30 s for an inactive event: an already hidden NPC needs nothing.
-        if (!current.spawned()) return;
-        if (!rememberName(npc, current)) return;
+        // The look is remembered only from a NPC that is in the world (it has an entity to read); hiding is always issued,
+        // it is idempotent, and it is what keeps the NPC out of the world if the NpcSpawnEvent veto of this plugin is gone.
+        if (current.spawned() && !rememberName(npc, current)) return;
         try {
             // Hidden, not removed: the provider keeps place, name, skin, tags and hologram for the next event.
             current.despawn();
             trackedKeys.put(npc.uuid(), key);
+            hiddenEvent.add(npc.uuid());
         } catch (Exception e) {
             plugin.getLogger().warning("Не удалось убрать NPC события " + npc.type() + ": " + e.getMessage());
         }
@@ -795,6 +807,7 @@ public class NpcManager {
                 // The spawn point still exists: keep the NPC (and the look set up for it), only hide it until its event.
                 trackedKeys.put(row.uuid(), orphan.key());
                 orphan.despawn();
+                hiddenEvent.add(row.uuid());
                 continue;
             }
             try {
