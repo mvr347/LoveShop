@@ -36,6 +36,12 @@ public class InventoryClickListener implements Listener {
     @EventHandler
     public void onNpcInteract(PlayerInteractEntityEvent event) {
         Player player = event.getPlayer();
+        // An NPC of the provider (LoveEssential) is handled by NpcListener through NpcClickEvent, where other plugins (the
+        // dialog window of LoveContracts) can take the click. Opening the menu here as well made the dialog flash and be
+        // replaced by the menu at once (2026-11-30).
+        if (plugin.getNpcBridge().byEntity(event.getRightClicked()).isPresent()) {
+            return;
+        }
         // A stall trader/guard is handled through the NPC provider's own click event (NpcClickEvent); the "nearest server NPC"
         // fallback below must not turn a click on it into a click on a buyer standing next to it.
         var market = plugin.getTradePointManager();
