@@ -146,7 +146,15 @@ public final class StallNpcService {
         org.bukkit.block.Block block = loc.getBlock();
         if (!point.open()) {
             if (!(block.getState() instanceof org.bukkit.block.Sign)) {
-                block.setType(org.bukkit.Material.OAK_SIGN, false);
+                // 2026-12-03: a replaced map has no sign here; put back the remembered one (facing, wall/standing).
+                if (!restoreSign(block, point.closedSignData())) block.setType(org.bukkit.Material.OAK_SIGN, false);
+            }
+            if (block.getState() instanceof org.bukkit.block.Sign) {
+                String data = block.getBlockData().getAsString();
+                if (!data.equals(point.closedSignData())) {
+                    point.closedSignData(data);
+                    point.signDataDirty(true);
+                }
             }
             if (block.getState() instanceof org.bukkit.block.Sign sign) {
                 List<String> lines = plugin.getMarketConfig().closedSignLines();
@@ -178,7 +186,16 @@ public final class StallNpcService {
         Location loc = point.idSignLocation();
         if (loc == null || loc.getWorld() == null) return;
         org.bukkit.block.Block block = loc.getBlock();
+        if (!(block.getState() instanceof org.bukkit.block.Sign)) {
+            // The map was replaced: bring the sign back from the remembered block data, if there is one.
+            if (!restoreSign(block, point.idSignData())) return;
+        }
         if (!(block.getState() instanceof org.bukkit.block.Sign sign)) return;
+        String data = block.getBlockData().getAsString();
+        if (!data.equals(point.idSignData())) {
+            point.idSignData(data);
+            point.signDataDirty(true);
+        }
         List<String> lines = plugin.getMarketConfig().idSignLines();
         for (int i = 0; i < 4; i++) {
             String line = i < lines.size() ? lines.get(i).replace("{id}", id == null ? "?" : id)
@@ -187,6 +204,21 @@ public final class StallNpcService {
         }
         sign.setWaxed(true);
         sign.update(true, false);
+    }
+
+    /** Sets the remembered sign block data; false when there is none or it no longer parses. */
+    private static boolean restoreSign(org.bukkit.block.Block block, String data) {
+        if (data == null || data.isBlank()) return false;
+        try {
+            org.bukkit.block.data.BlockData bd = org.bukkit.Bukkit.createBlockData(data);
+            if (!(bd instanceof org.bukkit.block.data.type.Sign) && !(bd instanceof org.bukkit.block.data.type.WallSign)
+                    && !(bd instanceof org.bukkit.block.data.type.HangingSign)
+                    && !(bd instanceof org.bukkit.block.data.type.WallHangingSign)) return false;
+            block.setBlockData(bd, false);
+            return block.getState() instanceof org.bukkit.block.Sign;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     /** The point is gone for good: take its "closed" sign down too, so no orphan sign is left in the world. */

@@ -373,6 +373,8 @@ public class DatabaseManager {
         addColumnIfMissing(stmt, "trade_points", "tp_loc", "TEXT");
         addColumnIfMissing(stmt, "trade_points", "id_sign_loc", "TEXT");
         addColumnIfMissing(stmt, "trade_points", "display_name", "TEXT");
+        addColumnIfMissing(stmt, "trade_points", "id_sign_data", "TEXT");
+        addColumnIfMissing(stmt, "trade_points", "closed_sign_data", "TEXT");
     }
 
     private void createCaravanAndCommissionTables(Statement stmt) throws SQLException {

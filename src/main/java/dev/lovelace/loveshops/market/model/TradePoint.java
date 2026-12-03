@@ -33,6 +33,11 @@ public final class TradePoint {
     private org.bukkit.Location teleportLocation;
     /** The sign that shows the point's id; null = none. */
     private org.bukkit.Location idSignLocation;
+    /** Block data strings of the two signs (facing, standing/wall): lets a replaced map get its signs back. */
+    private String idSignData;
+    private String closedSignData;
+    /** Sign data changed since the last save (not persisted itself). */
+    private volatile boolean signDataDirty;
     /**
      * The owner's tax rate as last seen while the owner was ONLINE. LoveBehavior only knows online
      * players (an offline one reads as neutral), and most sales happen while the owner is away, so
@@ -111,6 +116,13 @@ public final class TradePoint {
 
     public org.bukkit.Location idSignLocation() { return idSignLocation; }
     public void idSignLocation(org.bukkit.Location loc) { this.idSignLocation = loc; }
+
+    public String idSignData() { return idSignData; }
+    public void idSignData(String data) { this.idSignData = data; }
+    public String closedSignData() { return closedSignData; }
+    public void closedSignData(String data) { this.closedSignData = data; }
+    public boolean signDataDirty() { return signDataDirty; }
+    public void signDataDirty(boolean dirty) { this.signDataDirty = dirty; }
 
     public boolean hasOwner() { return ownerUuid != null; }
     public boolean isOwner(UUID player) { return ownerUuid != null && ownerUuid.equals(player); }
