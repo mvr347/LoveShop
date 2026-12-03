@@ -211,6 +211,13 @@ public final class TradePointManager {
                 p -> p.guardState() == GuardState.ACTIVE);
         for (TradePoint p : changed) save(p);
         for (TradePoint p : points.values()) updateIdSign(p);
+        // Sign data learned or refreshed above is persisted so the next map swap can restore the signs.
+        for (TradePoint p : points.values()) {
+            if (p.signDataDirty()) {
+                p.signDataDirty(false);
+                save(p);
+            }
+        }
     }
 
     /** Rewrites the id sign of a point (id/display name and "free" / tenant name). */
