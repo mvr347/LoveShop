@@ -142,7 +142,7 @@ public final class StallNpcService {
     public void updateClosedSign(TradePoint point) {
         if (point == null) return;
         Location loc = point.closedSignLocation();
-        if (loc == null || loc.getWorld() == null) return;
+        if (loc == null || loc.getWorld() == null || !chunkLoaded(loc)) return;
         org.bukkit.block.Block block = loc.getBlock();
         if (!point.open()) {
             if (!(block.getState() instanceof org.bukkit.block.Sign)) {
@@ -184,7 +184,7 @@ public final class StallNpcService {
     public void updateIdSign(TradePoint point, String id, String status) {
         if (point == null) return;
         Location loc = point.idSignLocation();
-        if (loc == null || loc.getWorld() == null) return;
+        if (loc == null || loc.getWorld() == null || !chunkLoaded(loc)) return;
         org.bukkit.block.Block block = loc.getBlock();
         if (!(block.getState() instanceof org.bukkit.block.Sign)) {
             // The map was replaced: bring the sign back from the remembered block data, if there is one.
@@ -207,6 +207,15 @@ public final class StallNpcService {
     }
 
     /** Sets the remembered sign block data; false when there is none or it no longer parses. */
+    /**
+     * The periodic reconcile touches every trade point's signs. {@code Location#getBlock()} in an unloaded chunk loads it
+     * synchronously on the main thread, so a stall far from every player cost a chunk load on each pass. Signs in unloaded
+     * chunks are simply refreshed by the first pass after the chunk loads.
+     */
+    private static boolean chunkLoaded(Location loc) {
+        return loc.getWorld().isChunkLoaded(loc.getBlockX() >> 4, loc.getBlockZ() >> 4);
+    }
+
     private static boolean restoreSign(org.bukkit.block.Block block, String data) {
         if (data == null || data.isBlank()) return false;
         try {
