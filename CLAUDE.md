@@ -1,5 +1,12 @@
 # LoveShop — notes for Claude Code
 
+## STALE CHECK (2026-12-07): the classes this note refers to are not in `main`
+
+`AuctionManager`, `BuyerManager` and the `auctioneer.price-threshold` routing do not exist in the current sources (`managers/` has no such
+classes); `buyer_prices_history` is only READ (`PriceCalculator#getPenaltyPercent`, `getSubmissionHistory`) and nothing writes it, so the
+repetition penalty is always 0. `calculateBuyPrice` is reachable only through `LoveShopsAPI`. The note below describes the older design;
+confirm with the owner before building on it.
+
 ## Planned feature (not yet implemented): "Vintage auctions" + auctioneer rarity intake + buyer price balance
 
 Requested by the server owner (2026-08-10), in one message covering three related asks. Spans
@@ -51,3 +58,10 @@ lower:
   rare-item side here).
 - Target price levels for the buyer rebalance — needs a concrete "too high by how much" from the
   owner, or a reasonable judgment call with the owner able to redirect after seeing it in-game.
+
+## Lessons (bug audit 2026-12-07)
+
+- **`Location#getBlock()` in an unloaded chunk loads the chunk synchronously.** Periodic loops over trade points (sign upkeep in
+  `StallNpcService`) must check `World#isChunkLoaded` first; the next pass after the chunk loads does the work. One-off admin removals
+  (`removeSignAt`) may still load the chunk on purpose.
+- Do not plan a cache for a query before checking that the data is ever written: the penalty table has no writer.
