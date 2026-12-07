@@ -65,3 +65,4 @@ lower:
   `StallNpcService`) must check `World#isChunkLoaded` first; the next pass after the chunk loads does the work. One-off admin removals
   (`removeSignAt`) may still load the chunk on purpose.
 - Do not plan a cache for a query before checking that the data is ever written: the penalty table has no writer.
+- **Карта кулдаунов без вытеснения растёт с аптаймом.** `HeadSaleManager.lastSold` при старте читает только записи внутри кулдауна, но в работе только добавляла; теперь просроченные удаляются при превышении 512.

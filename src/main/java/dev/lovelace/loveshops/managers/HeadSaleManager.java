@@ -250,6 +250,11 @@ public final class HeadSaleManager {
         economy.give(player, quote.price());
         long now = System.currentTimeMillis();
         lastSold.put(victim, now);
+        // Entries older than the cooldown no longer block anything; drop them so a long uptime does not keep every victim ever sold.
+        if (lastSold.size() > 512) {
+            long cooldown = cooldownMillis();
+            lastSold.values().removeIf(t -> now - t >= cooldown);
+        }
         persist(victim, player.getUniqueId(), quote.price(), now);
         return new Sale(Result.SOLD, quote);
     }
