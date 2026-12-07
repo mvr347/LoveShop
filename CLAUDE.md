@@ -66,3 +66,4 @@ lower:
   (`removeSignAt`) may still load the chunk on purpose.
 - Do not plan a cache for a query before checking that the data is ever written: the penalty table has no writer.
 - **Карта кулдаунов без вытеснения растёт с аптаймом.** `HeadSaleManager.lastSold` при старте читает только записи внутри кулдауна, но в работе только добавляла; теперь просроченные удаляются при превышении 512.
+- **Документация отстаёт от кода молча.** README описывал скупщика/аукциониста, которых в исходниках уже нет; заметка в CLAUDE.md тоже. Перед работой по описанию сверять с `ls managers/` и `grep`.
