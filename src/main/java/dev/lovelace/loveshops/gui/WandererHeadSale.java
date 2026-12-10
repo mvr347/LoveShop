@@ -59,7 +59,7 @@ public final class WandererHeadSale {
     }
 
     private static ItemStack button(LoveShops plugin, Player player, ItemStack head) {
-        var quote = plugin.getHeadSaleManager().quote(head);
+        var quote = plugin.getHeadSaleManager().forViewer(player, plugin.getHeadSaleManager().quote(head));
         var lang = plugin.getLangManager();
         String count = String.valueOf(HeadSaleManager.countHeads(player));
         ItemStack item = new ItemStack(Material.PLAYER_HEAD);
@@ -88,7 +88,7 @@ public final class WandererHeadSale {
             player.closeInventory();
             return;
         }
-        var quote = plugin.getHeadSaleManager().quote(head);
+        var quote = plugin.getHeadSaleManager().forViewer(player, plugin.getHeadSaleManager().quote(head));
         if (quote.cooldownLeftMillis() > 0L) {
             player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.7f, 0.8f);
             MessageUtils.event(player, plugin.getLangManager().text("gui.wanderer.head-cooldown",
