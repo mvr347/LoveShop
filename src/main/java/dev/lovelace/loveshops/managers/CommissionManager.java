@@ -97,8 +97,9 @@ public class CommissionManager {
 
         UUID sellerUuid = seller.getUniqueId();
 
-        // Проверка лимита лотов
-        if (getPlayerActiveLotsCount(sellerUuid) >= getMaxLotsPerPlayer()) {
+        // Проверка лимита лотов (bypass снимает только число лотов, цена и комиссия остаются; owner, 2026-12-11)
+        if (!dev.lovelace.lovecore.api.LoveCore.bypassing(seller)
+                && getPlayerActiveLotsCount(sellerUuid) >= getMaxLotsPerPlayer()) {
             return LotResult.ALREADY_HAS_LOT;
         }
 
