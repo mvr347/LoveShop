@@ -288,7 +288,8 @@ public class CommissionAgentGui implements InventoryHolder {
      */
     public static void startListing(LoveShops plugin, Player player, CommissionManager manager,
                                     ItemStack itemToSell, boolean takeFromHand) {
-        if (manager.getPlayerActiveLot(player.getUniqueId()).isPresent()) {
+        if (manager.getPlayerActiveLot(player.getUniqueId()).isPresent()
+                && !dev.lovelace.lovecore.api.LoveCore.bypassing(player)) {
             MessageUtils.event(player, "<red>У вас уже есть активный лот! Сначала снимите его.</red>");
             if (!takeFromHand) giveBack(player, itemToSell);
             return;

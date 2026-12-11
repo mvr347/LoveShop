@@ -152,6 +152,17 @@ public final class HeadSaleManager {
         return new Quote(victim, name, price, left);
     }
 
+    /**
+     * The quote as this player sees it: bypass mode lifts the victim cooldown (an anti-farming pause, not a protection of
+     * another player). The price is untouched.
+     */
+    public Quote forViewer(Player viewer, Quote quote) {
+        if (quote.cooldownLeftMillis() > 0L && dev.lovelace.lovecore.api.LoveCore.bypassing(viewer)) {
+            return new Quote(quote.victim(), quote.name(), quote.price(), 0L);
+        }
+        return quote;
+    }
+
     private Subject subject(OfflinePlayer owner, HeadPriceRules.Details details) {
         double hours = 0.0;
         int kills = 0;
@@ -242,13 +253,19 @@ public final class HeadSaleManager {
         if (head == null) {
             return new Sale(Result.NO_HEAD, quote(victim, null));
         }
-        Quote quote = quote(head);
+        Quote real = quote(head);
+        Quote quote = forViewer(player, real);
         if (quote.cooldownLeftMillis() > 0L) {
             return new Sale(Result.COOLDOWN, quote);
         }
+        boolean cooldownLifted = real.cooldownLeftMillis() > 0L;
         head.setAmount(head.getAmount() - 1);
         economy.give(player, quote.price());
         long now = System.currentTimeMillis();
+        if (cooldownLifted) {
+            // A bypassing seller must not restart the pause that still protects the economy from everybody else.
+            return new Sale(Result.SOLD, quote);
+        }
         lastSold.put(victim, now);
         // Entries older than the cooldown no longer block anything; drop them so a long uptime does not keep every victim ever sold.
         if (lastSold.size() > 512) {
