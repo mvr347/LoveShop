@@ -7,7 +7,6 @@ import dev.lovelace.loveshops.gui.LostCaravanAuctionGui;
 import dev.lovelace.loveshops.gui.LostCaravanEntryGui;
 import dev.lovelace.loveshops.gui.LostCaravanInstantGui;
 import dev.lovelace.loveshops.models.NpcData;
-import dev.lovelace.loveshops.models.caravan.LostCaravanLootEntry;
 import dev.lovelace.loveshops.models.caravan.LostCaravanLot;
 import dev.lovelace.loveshops.models.caravan.LostCaravanSession;
 import dev.lovelace.loveshops.textures.HeadTextures;
@@ -83,8 +82,10 @@ public class LostCaravanManager {
 
     private LostCaravanSession currentSession;
     private final List<LostCaravanLot> activeLots = new ArrayList<>();
-    private final List<LostCaravanLootEntry> defaultLootTable = new ArrayList<>();
-    private final List<LostCaravanLootEntry> secretLootTable = new ArrayList<>();
+    private final List<LootSelector.Entry> defaultLootTable = new ArrayList<>();
+    private final List<LootSelector.Entry> secretLootTable = new ArrayList<>();
+    // Entries whose item could not be created (plugin or recipe missing): skipped until the next reload, logged once by ExternalItems.
+    private final java.util.Set<String> unresolvableLoot = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     // Состояние текущего лота на аукционе
     private int currentAuctionLotIndex = -1;
@@ -277,34 +278,13 @@ public class LostCaravanManager {
     private void loadLootTables() {
         defaultLootTable.clear();
         secretLootTable.clear();
-
-        ConfigurationSection defSec = plugin.getConfig().getConfigurationSection("caravan.lost.crates.default");
-        if (defSec != null) {
-            for (String key : defSec.getKeys(false)) {
-                ConfigurationSection itemSec = defSec.getConfigurationSection(key);
-                if (itemSec != null) {
-                    String mat = itemSec.getString("material", itemSec.getString("itemsadder", "IRON_INGOT"));
-                    double chance = itemSec.getDouble("chance", 50.0);
-                    int min = itemSec.getInt("min", 1);
-                    int max = itemSec.getInt("max", 1);
-                    defaultLootTable.add(new LostCaravanLootEntry(mat, chance, min, max));
-                }
-            }
-        }
-
-        ConfigurationSection secSec = plugin.getConfig().getConfigurationSection("caravan.lost.crates.secret");
-        if (secSec != null) {
-            for (String key : secSec.getKeys(false)) {
-                ConfigurationSection itemSec = secSec.getConfigurationSection(key);
-                if (itemSec != null) {
-                    String mat = itemSec.getString("material", itemSec.getString("itemsadder", "DIAMOND"));
-                    double chance = itemSec.getDouble("chance", 50.0);
-                    int min = itemSec.getInt("min", 1);
-                    int max = itemSec.getInt("max", 1);
-                    secretLootTable.add(new LostCaravanLootEntry(mat, chance, min, max));
-                }
-            }
-        }
+        unresolvableLoot.clear();
+        LootSelector.RarityWeights weights = LootSelector.RarityWeights.fromConfig(
+                plugin.getConfig().getConfigurationSection("caravan.lost.rarity-weights"));
+        defaultLootTable.addAll(LootSelector.parseTable(
+                plugin.getConfig().getConfigurationSection("caravan.lost.crates.default"), "IRON_INGOT", weights));
+        secretLootTable.addAll(LootSelector.parseTable(
+                plugin.getConfig().getConfigurationSection("caravan.lost.crates.secret"), "DIAMOND", weights));
     }
 
     private void checkSchedule() {
@@ -1214,7 +1194,7 @@ public class LostCaravanManager {
         if (type == null) return false;
 
         boolean isSecret = "secret".equalsIgnoreCase(type);
-        List<LostCaravanLootEntry> table = isSecret ? secretLootTable : defaultLootTable;
+        List<LootSelector.Entry> table = isSecret ? secretLootTable : defaultLootTable;
         if (table.isEmpty()) {
             loadLootTables();
         }
@@ -1239,37 +1219,46 @@ public class LostCaravanManager {
         double chanceMul = picked.chanceMultiplier();
 
         List<ItemStack> rewards = new ArrayList<>();
+        List<LootSelector.Rarity> rewardRarity = new ArrayList<>();
+        java.util.Random random = ThreadLocalRandom.current();
         for (int r = 0; r < rolls && !table.isEmpty(); r++) {
-            LostCaravanLootEntry entry = table.get(ThreadLocalRandom.current().nextInt(table.size()));
-            double rollChance = ThreadLocalRandom.current().nextDouble(0, 100);
-            if (rollChance <= entry.chance() * chanceMul) {
-                int min = entry.min();
-                int max = entry.max();
-                if ("bad".equals(quality)) max = Math.max(min, min + (max - min) / 2);
-                if ("good".equals(quality)) min = Math.max(min, (min + max) / 2);
-                int count = ThreadLocalRandom.current().nextInt(min, max + 1);
-                ItemStack rolled = ItemResolver.resolveItemStack(entry.itemId(), count);
+            // Up to a few re-rolls: an entry whose item cannot be made (missing plugin) is dropped from this and later crates.
+            for (int attempt = 0; attempt < 4; attempt++) {
+                List<LootSelector.Entry> usable = table.stream().filter(e -> !unresolvableLoot.contains(e.itemId())).toList();
+                var drop = LootSelector.roll(usable, quality, chanceMul, random);
+                if (drop.isEmpty()) break; // an ordinary miss: the roll yields nothing
+                ItemStack rolled = ItemResolver.resolveOrNull(drop.get().entry().itemId(), drop.get().count());
+                if (rolled == null) {
+                    unresolvableLoot.add(drop.get().entry().itemId());
+                    continue;
+                }
                 rewards.add(rolled);
+                rewardRarity.add(drop.get().entry().rarity());
+                break;
             }
         }
 
         if (rewards.isEmpty()) {
+            // Fallbacks are bulk goods only: they must never be worth more than the rare drops of the table.
             if ("bad".equals(quality)) {
                 rewards.add(ItemResolver.resolveItemStack(isSecret ? "IRON_INGOT" : "COBBLESTONE", isSecret ? 4 : 16));
             } else if ("good".equals(quality)) {
-                rewards.add(ItemResolver.resolveItemStack(isSecret ? "DIAMOND" : "GOLD_INGOT", isSecret ? 5 : 12));
+                rewards.add(ItemResolver.resolveItemStack(isSecret ? "EMERALD" : "GOLD_INGOT", isSecret ? 10 : 12));
             } else {
-                rewards.add(ItemResolver.resolveItemStack(isSecret ? "DIAMOND" : "GOLD_INGOT", isSecret ? 3 : 8));
+                rewards.add(ItemResolver.resolveItemStack(isSecret ? "EMERALD" : "GOLD_INGOT", isSecret ? 6 : 8));
             }
+            rewardRarity.add(LootSelector.Rarity.COMMON);
         }
 
         MessageUtils.sendMessage(player, "<gold>══════════════════════════════════</gold>");
         String qLabel = "bad".equals(quality) ? "<gray>скромный</gray>" : ("good".equals(quality) ? "<green>удачный</green>" : "<yellow>обычный</yellow>");
         MessageUtils.sendMessage(player, "<yellow>Вы открыли " + (isSecret ? "<gold>⚡ Секретный Ящик" : "📦 Ящик каравана") + "</yellow> <dark_gray>(" + qLabel + "<dark_gray>)</dark_gray>");
         MessageUtils.sendMessage(player, "<gray>Ваша награда:</gray>");
-        for (ItemStack rw : rewards) {
+        for (int i = 0; i < rewards.size(); i++) {
+            ItemStack rw = rewards.get(i);
             giveOrDropItem(player, rw);
-            MessageUtils.sendMessage(player, " <dark_gray>•</dark_gray> <green>" + ItemResolver.getFriendlyRussianName(rw.getType().name()) + " x" + rw.getAmount() + "</green>");
+            String tag = LootSelector.colorTag(rewardRarity.get(i));
+            MessageUtils.sendMessage(player, " <dark_gray>•</dark_gray> <" + tag + ">" + ItemResolver.displayNameOf(rw) + " x" + rw.getAmount() + "</" + tag + ">");
         }
         MessageUtils.sendMessage(player, "<gold>══════════════════════════════════</gold>");
         return true;

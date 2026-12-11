@@ -68,6 +68,12 @@ public final class ItemResolver {
 
         String raw = id.trim();
 
+        // 0. Предметы соседних плагинов (lovebrew:, lovetweaks:, ...): недоступный предмет - заглушка, а не ItemsAdder-промах.
+        if (ExternalItems.handles(raw)) {
+            ItemStack external = ExternalItems.resolve(raw, count);
+            return external != null ? external : new ItemStack(Material.CHEST, count);
+        }
+
         // 1. Попытка LoveCore Coin
         if (raw.toLowerCase(Locale.ROOT).startsWith("lovecore:")) {
             LoveEconomy eco = LoveShops.getInstance() != null ? LoveShops.getInstance().getEconomy().orElse(null) : null;
@@ -111,6 +117,21 @@ public final class ItemResolver {
         }
 
         return new ItemStack(Material.CHEST, count);
+    }
+
+    /**
+     * Same as {@link #resolveItemStack} but {@code null} instead of the chest placeholder when the id cannot be resolved,
+     * for loot tables that skip an entry rather than hand out a chest.
+     */
+    @Nullable
+    public static ItemStack resolveOrNull(@Nullable String id, int amount) {
+        if (id == null || id.isBlank()) return null;
+        String raw = id.trim();
+        if (ExternalItems.handles(raw)) return ExternalItems.resolve(raw, amount);
+        ItemStack stack = resolveItemStack(raw, amount);
+        // The placeholder chest is what a miss looks like; a real chest id is never a loot entry.
+        if (stack.getType() == Material.CHEST && !raw.toUpperCase(Locale.ROOT).replace("MINECRAFT:", "").equals("CHEST")) return null;
+        return stack;
     }
 
     @Nullable
@@ -265,6 +286,20 @@ public final class ItemResolver {
         RUSSIAN_NAMES.put("CROSSBOW", "Арбалет");
         RUSSIAN_NAMES.put("BOOK", "Книга");
         RUSSIAN_NAMES.put("PAPER", "Бумага");
+    }
+
+    /**
+     * Name of a concrete stack for chat: the custom display name when the item has one (a drink, a scroll, a potion),
+     * otherwise the friendly name of its material. Tags in the custom name are flattened to plain text.
+     */
+    public static String displayNameOf(ItemStack stack) {
+        if (stack != null && stack.hasItemMeta() && stack.getItemMeta().hasDisplayName()) {
+            String plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                    .serialize(stack.getItemMeta().displayName());
+            // The name goes back into a MiniMessage line: strip '<' so a player-named item cannot inject tags.
+            if (!plain.isBlank()) return plain.replace("<", "").replace(">", "");
+        }
+        return getFriendlyRussianName(stack == null ? null : stack.getType().name());
     }
 
     public static String getFriendlyRussianName(@Nullable String itemId) {
