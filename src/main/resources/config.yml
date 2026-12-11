@@ -1181,7 +1181,7 @@ caravan:
     # рецепта; lovetweaks:purification - зелье очищения; loveessential:traveler_ticket - билет путника;
     # lovebrew:adaptation_elixir[_ii]:<звёзды> - зелье адаптации (с 2026-12-10 варится в LoveBrew;
     # старое loveadaptation:potion:<1|2> тоже понимается). Напитки среднего качества (2-3 звезды): новые рецепты LoveBrew pumpkin_ale и
-    # spiced_cider (тир good, добавлены 2026-12-10), плюс sparkling_wine/flower_mead; свитки - ale, berry_cider, sparkling_wine.
+    # spiced_cider (тир good) и honey_beer/melon_cider (тир basic): 2026-12-11 владелец велел брать только ступени basic и good, secret в лут не кладём; плюс sparkling_wine/flower_mead (good); свитки - ale, berry_cider, sparkling_wine.
     # Алмазы урезаны: было chance 40 и 3-8 штук (ожидание ~0,37 алмаза за бросок), стало редкой строкой 1-3 штуки
     # (~0,05 за бросок): ящик каравана не должен быть дешёвым источником алмазов, основа - изумруды, золото, железо.
     crates:
@@ -1241,6 +1241,18 @@ caravan:
           max: 2
         berry_cider:
           item: "lovebrew:spiced_cider:2"
+          rarity: rare
+          weight: 6
+          min: 1
+          max: 2
+        honey_beer:
+          item: "lovebrew:honey_beer:2"
+          rarity: rare
+          weight: 6
+          min: 1
+          max: 2
+        melon_cider:
+          item: "lovebrew:melon_cider:2"
           rarity: rare
           weight: 6
           min: 1
