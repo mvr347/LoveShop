@@ -35,7 +35,7 @@ public class BankerManager {
     }
 
     /** Outcome of {@link #invest}. */
-    public enum InvestStatus { OK, NOT_READY, TOO_SMALL, LIMIT }
+    public enum InvestStatus { OK, NOT_READY, DISABLED, TOO_SMALL, LIMIT }
 
     public record InvestResult(InvestStatus status, long net, long fee, long room) {
     }
@@ -49,6 +49,12 @@ public class BankerManager {
      */
     private final Map<UUID, Deposit> deposits = new ConcurrentHashMap<>();
     private volatile boolean depositsLoaded;
+    /**
+     * Players whose whole deposit is between "record removed" and "coins given". Investing is refused meanwhile: if the
+     * payout then has to restore the record (player left, no room), a fresh deposit opened in that gap would be
+     * overwritten and its coins lost.
+     */
+    private final java.util.Set<UUID> paying = ConcurrentHashMap.newKeySet();
     private final RandomGenerator random = RandomGenerator.getDefault();
 
     public BankerManager(LoveShops plugin) {
@@ -91,8 +97,16 @@ public class BankerManager {
                 c.getDouble("banker.deposit.max-multiplier", 2.0));
     }
 
-    private static int neutralLevel() {
+    public int neutralLevel() {
         return LoveCore.service(BehaviorLevels.class).map(BehaviorLevels::neutralLevel).orElse(3);
+    }
+
+    /**
+     * The deposit tab stays reachable for a player who still HAS a deposit even when new deposits are switched off:
+     * turning the feature off must never trap their coins.
+     */
+    public boolean tabsVisible(UUID playerId) {
+        return depositsEnabled() || deposits.containsKey(playerId) || paying.contains(playerId);
     }
 
     /** Politeness step of the player, neutral when LoveBehavior is absent (no data is no drift). */
@@ -131,7 +145,8 @@ public class BankerManager {
      * {@code OK} nothing changed and the coins must stay on the table.
      */
     public InvestResult invest(UUID playerId, long gross, long nowSeconds) {
-        if (!depositsLoaded) return new InvestResult(InvestStatus.NOT_READY, 0, 0, 0);
+        if (!depositsEnabled()) return new InvestResult(InvestStatus.DISABLED, 0, 0, 0);
+        if (!depositsLoaded || paying.contains(playerId)) return new InvestResult(InvestStatus.NOT_READY, 0, 0, 0);
         if (gross < minDeposit()) return new InvestResult(InvestStatus.TOO_SMALL, 0, 0, 0);
         long fee = DepositMath.fee(gross, getFeePercent(playerId));
         long net = gross - fee;
@@ -162,6 +177,7 @@ public class BankerManager {
         if (d == null) return WithdrawStatus.NONE;
         if (d.balance() > 0 && !economy.canFit(player, d.balance())) return WithdrawStatus.NO_ROOM;
         if (!deposits.remove(id, d)) return WithdrawStatus.NONE;
+        paying.add(id);
         plugin.getDatabaseManager().runAsync(() -> {
             deleteRow(id);
             try {
@@ -182,8 +198,10 @@ public class BankerManager {
             // Gone or full between the click and the payout: the deposit comes back as it was.
             deposits.putIfAbsent(id, d);
             persist(id, deposits.get(id));
+            paying.remove(id);
             return;
         }
+        paying.remove(id);
         if (d.balance() > 0) economy.give(player, d.balance());
         if (plugin.getNpcDialogueManager() != null) plugin.getNpcDialogueManager().sayBankerClose(player);
         dev.lovelace.loveshops.utils.MessageUtils.event(player, plugin.getLangManager().text(
@@ -193,6 +211,7 @@ public class BankerManager {
     private void restoreRow(UUID id, Deposit d) {
         deposits.putIfAbsent(id, d);
         upsertRow(id, deposits.get(id));
+        paying.remove(id);
     }
 
     private void persist(UUID id, Deposit d) {

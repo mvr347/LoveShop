@@ -242,6 +242,7 @@ gui:
     dep-invested: "<green>Вклад принят: <white>{net}</white> <gray>(сбор банка: {fee})</gray></green>"
     dep-invest-limit: "<red>Предел вклада достигнут. Свободно ещё: <white>{room}</white></red>"
     dep-invest-small: "<red>Слишком маленькая сумма для вклада: минимум <white>{min}</white></red>"
+    dep-disabled: "Новые вклады сейчас не принимаются"
     dep-not-ready: "<red>Банкир ещё сверяет книги. Попробуйте через минуту.</red>"
     deposit-paid: "<green>Банкир выплатил вклад: <white>{amount}</white></green>"
     deposit-no-room: "<red>Освободите место в инвентаре, чтобы получить монеты.</red>"

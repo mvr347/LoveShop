@@ -346,7 +346,7 @@ public class InventoryClickListener implements Listener {
             return;
         }
 
-        boolean depositsOn = plugin.getBankerManager().depositsEnabled();
+        boolean depositsOn = plugin.getBankerManager().tabsVisible(player.getUniqueId());
         if (depositsOn && (raw == BankerGui.SLOT_TAB_EXCHANGE || raw == BankerGui.SLOT_TAB_DEPOSIT)) {
             BankerGui.setTab(player, raw == BankerGui.SLOT_TAB_DEPOSIT ? BankerGui.Tab.DEPOSIT : BankerGui.Tab.EXCHANGE);
             player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
@@ -372,7 +372,7 @@ public class InventoryClickListener implements Listener {
         }
 
         // Клик по слоту депозита (слот 11)
-        if (raw == BankerGui.SLOT_DEPOSIT) {
+        if (raw == BankerGui.tableSlot(player)) {
             // Если игрок нажал цифровую клавишу (1-9) над слотом депозита
             if (event.getClick() == ClickType.NUMBER_KEY) {
                 int button = event.getHotbarButton();

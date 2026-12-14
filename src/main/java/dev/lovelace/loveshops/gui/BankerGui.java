@@ -43,10 +43,15 @@ public class BankerGui {
     /** Control buttons live in the Header, slots 2-7; two tabs are centred on 3 and 5 (gui_gen RULE 4). */
     public static final int SLOT_TAB_EXCHANGE = 3;
     public static final int SLOT_TAB_DEPOSIT = 5;
-    /** Deposit tab: invest / status / withdraw sit in the work row next to the shared coin table (slot 11). */
-    public static final int SLOT_INVEST = 13;
+    /**
+     * Deposit tab: four items in one work row go on 10, 12, 14, 16 (gui_gen RULE 6): the shared coin table, invest,
+     * status, withdraw. The exchange tab keeps its older wiring (table on 11, options 13-16 and 22-25): the slots are
+     * tied to money handling, so it was not reshuffled without the owner's say.
+     */
+    public static final int SLOT_DEPOSIT_TAB_TABLE = 10;
+    public static final int SLOT_INVEST = 12;
     public static final int SLOT_STATUS = 14;
-    public static final int SLOT_WITHDRAW = 15;
+    public static final int SLOT_WITHDRAW = 16;
     public static final int[] OPTION_SLOTS = {13, 14, 15, 16, 22, 23, 24, 25};
 
     /** Which half of the menu the player looks at. */
@@ -132,7 +137,7 @@ public class BankerGui {
         String currency = economy.currencyName();
         int feePercent = plugin.getBankerManager().getFeePercent(player.getUniqueId());
         boolean personal = plugin.getBankerManager().hasOverride(player.getUniqueId());
-        boolean depositsOn = plugin.getBankerManager().depositsEnabled();
+        boolean depositsOn = plugin.getBankerManager().tabsVisible(player.getUniqueId());
         if (!depositsOn) session.tab = Tab.EXCHANGE;
         if (depositsOn) {
             inv.setItem(SLOT_TAB_EXCHANGE, tabItem(Tab.EXCHANGE, session.tab));
@@ -141,8 +146,11 @@ public class BankerGui {
         inv.setItem(SLOT_INFO, session.tab == Tab.DEPOSIT
                 ? depositInfoItem(economy, feePercent)
                 : infoItem(economy, session.deposited, feePercent, personal, currency, session.showExchangeRates));
-        inv.setItem(SLOT_DEPOSIT, depositItem(economy, session.deposited, currency));
-        for (int slot : OPTION_SLOTS) inv.setItem(slot, null);
+        // The whole work zone is rebuilt on every render, so nothing of the other tab is left behind.
+        for (int slot = 10; slot <= 16; slot++) inv.setItem(slot, null);
+        for (int slot = 19; slot <= 25; slot++) inv.setItem(slot, null);
+        inv.setItem(session.tab == Tab.DEPOSIT ? SLOT_DEPOSIT_TAB_TABLE : SLOT_DEPOSIT,
+                depositItem(economy, session.deposited, currency));
         if (session.tab == Tab.DEPOSIT) {
             renderDepositTab(inv, economy, session, feePercent);
             return;
@@ -326,9 +334,11 @@ public class BankerGui {
     private ItemStack investItem(LoveEconomy economy, long onTable, int feePercent, boolean ready) {
         String name = lang().text("gui.banker.dep-invest");
         String plainName = name.contains("|") ? name.substring(0, name.indexOf('|')).replaceAll("<[^>]*>", "").trim() : name;
-        if (!ready || onTable <= 0) {
+        boolean on = plugin.getBankerManager().depositsEnabled();
+        if (!on || !ready || onTable <= 0) {
             return disabledButton(plainName,
-                    lang().text(ready ? "gui.banker.dep-invest-reason-empty" : "gui.banker.dep-invest-reason-loading"),
+                    lang().text(!on ? "gui.banker.dep-disabled" : ready ? "gui.banker.dep-invest-reason-empty"
+                            : "gui.banker.dep-invest-reason-loading"),
                     LoreBlocks.hint(LoreBlocks.Click.LEFT, lang().text("gui.banker.dep-invest-click")), "invest");
         }
         List<String> lore = new ArrayList<>(lang().lines("gui.banker.dep-invest-lore",
@@ -355,7 +365,7 @@ public class BankerGui {
             long next = bankers.secondsToNextStep(d, nowSeconds());
             String nextText = next <= 0 ? lang().text("gui.banker.dep-next-now")
                     : lang().text("gui.banker.dep-next-in", "time", formatDuration(next));
-            double driftPercent = (bankers.politenessOf(player.getUniqueId()) - 3)
+            double driftPercent = (bankers.politenessOf(player.getUniqueId()) - bankers.neutralLevel())
                     * plugin.getConfig().getDouble("banker.deposit.politeness-drift-percent", 0.2);
             item = GuiUtils.createCustomHead(HeadTextures.WANDERER_INFO,
                     lang().text("gui.banker.dep-status", "state", lang().text("gui.banker.dep-status-state-open")),
@@ -543,6 +553,11 @@ public class BankerGui {
         }
     }
 
+    /** The coin table's slot depends on the tab (see {@link #SLOT_DEPOSIT_TAB_TABLE}). */
+    public static int tableSlot(Player player) {
+        return tab(player) == Tab.DEPOSIT ? SLOT_DEPOSIT_TAB_TABLE : SLOT_DEPOSIT;
+    }
+
     public static Tab tab(Player player) {
         Session session = SESSIONS.get(player.getUniqueId());
         return session == null ? Tab.EXCHANGE : session.tab;
@@ -588,6 +603,7 @@ public class BankerGui {
                 case TOO_SMALL -> deny(plugin, player, "gui.banker.dep-invest-small",
                         "min", CoinFormat.formatGlyphs(economy, bankers.minDeposit()));
                 case NOT_READY -> deny(plugin, player, "gui.banker.dep-not-ready");
+                case DISABLED -> deny(plugin, player, "gui.banker.dep-disabled");
             }
             return false;
         } finally { session.lock.set(false); }
