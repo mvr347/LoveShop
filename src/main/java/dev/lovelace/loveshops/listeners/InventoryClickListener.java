@@ -346,8 +346,25 @@ public class InventoryClickListener implements Listener {
             return;
         }
 
+        boolean depositsOn = plugin.getBankerManager().depositsEnabled();
+        if (depositsOn && (raw == BankerGui.SLOT_TAB_EXCHANGE || raw == BankerGui.SLOT_TAB_DEPOSIT)) {
+            BankerGui.setTab(player, raw == BankerGui.SLOT_TAB_DEPOSIT ? BankerGui.Tab.DEPOSIT : BankerGui.Tab.EXCHANGE);
+            player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
+            org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> BankerGui.refresh(plugin, player));
+            return;
+        }
+        if (BankerGui.tab(player) == BankerGui.Tab.DEPOSIT && (raw == BankerGui.SLOT_INVEST
+                || raw == BankerGui.SLOT_WITHDRAW || raw == BankerGui.SLOT_STATUS)) {
+            boolean done = raw == BankerGui.SLOT_INVEST ? BankerGui.invest(plugin, player)
+                    : raw == BankerGui.SLOT_WITHDRAW && BankerGui.withdrawDeposit(plugin, player);
+            if (done) player.updateInventory();
+            org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> BankerGui.refresh(plugin, player));
+            return;
+        }
+
         // Клик по слоту «Как работает банкир» / «Курс и размен валют»
         if (raw == BankerGui.SLOT_INFO) {
+            if (BankerGui.tab(player) == BankerGui.Tab.DEPOSIT) return;
             BankerGui.toggleInfoMode(player);
             player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 0.6f, 1.2f);
             org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> BankerGui.refresh(plugin, player));
@@ -418,7 +435,7 @@ public class InventoryClickListener implements Listener {
         }
 
         // Клик по слоту опций обмена
-        if (BankerGui.isOptionSlot(raw)) {
+        if (BankerGui.isOptionSlot(raw) && BankerGui.tab(player) == BankerGui.Tab.EXCHANGE) {
             ItemStack clicked = event.getCurrentItem();
             if (clicked == null || !clicked.hasItemMeta()) return;
             Long unit = clicked.getItemMeta().getPersistentDataContainer()
