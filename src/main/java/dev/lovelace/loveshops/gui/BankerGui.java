@@ -40,7 +40,22 @@ public class BankerGui {
     public static final int SLOT_DEPOSIT = 11;
     public static final int SLOT_INFO = 0;
     public static final int SLOT_CLOSE = 35;
+    /** Control buttons live in the Header, slots 2-7; two tabs are centred on 3 and 5 (gui_gen RULE 4). */
+    public static final int SLOT_TAB_EXCHANGE = 3;
+    public static final int SLOT_TAB_DEPOSIT = 5;
+    /**
+     * Deposit tab: four items in one work row go on 10, 12, 14, 16 (gui_gen RULE 6): the shared coin table, invest,
+     * status, withdraw. The exchange tab keeps its older wiring (table on 11, options 13-16 and 22-25): the slots are
+     * tied to money handling, so it was not reshuffled without the owner's say.
+     */
+    public static final int SLOT_DEPOSIT_TAB_TABLE = 10;
+    public static final int SLOT_INVEST = 12;
+    public static final int SLOT_STATUS = 14;
+    public static final int SLOT_WITHDRAW = 16;
     public static final int[] OPTION_SLOTS = {13, 14, 15, 16, 22, 23, 24, 25};
+
+    /** Which half of the menu the player looks at. */
+    public enum Tab { EXCHANGE, DEPOSIT }
 
     private static final Map<UUID, Session> SESSIONS = new ConcurrentHashMap<>();
 
@@ -122,9 +137,24 @@ public class BankerGui {
         String currency = economy.currencyName();
         int feePercent = plugin.getBankerManager().getFeePercent(player.getUniqueId());
         boolean personal = plugin.getBankerManager().hasOverride(player.getUniqueId());
-        inv.setItem(SLOT_INFO, infoItem(economy, session.deposited, feePercent, personal, currency, session.showExchangeRates));
-        inv.setItem(SLOT_DEPOSIT, depositItem(economy, session.deposited, currency));
-        for (int slot : OPTION_SLOTS) inv.setItem(slot, null);
+        boolean depositsOn = plugin.getBankerManager().tabsVisible(player.getUniqueId());
+        if (!depositsOn) session.tab = Tab.EXCHANGE;
+        if (depositsOn) {
+            inv.setItem(SLOT_TAB_EXCHANGE, tabItem(Tab.EXCHANGE, session.tab));
+            inv.setItem(SLOT_TAB_DEPOSIT, tabItem(Tab.DEPOSIT, session.tab));
+        }
+        inv.setItem(SLOT_INFO, session.tab == Tab.DEPOSIT
+                ? depositInfoItem(economy, feePercent)
+                : infoItem(economy, session.deposited, feePercent, personal, currency, session.showExchangeRates));
+        // The whole work zone is rebuilt on every render, so nothing of the other tab is left behind.
+        for (int slot = 10; slot <= 16; slot++) inv.setItem(slot, null);
+        for (int slot = 19; slot <= 25; slot++) inv.setItem(slot, null);
+        inv.setItem(session.tab == Tab.DEPOSIT ? SLOT_DEPOSIT_TAB_TABLE : SLOT_DEPOSIT,
+                depositItem(economy, session.deposited, currency));
+        if (session.tab == Tab.DEPOSIT) {
+            renderDepositTab(inv, economy, session, feePercent);
+            return;
+        }
         if (session.deposited <= 0) return;
         List<Denomination> dens = new ArrayList<>(economy.denominations());
         dens.sort(Comparator.comparingLong(Denomination::value).reversed());
@@ -233,6 +263,162 @@ public class BankerGui {
             filled.setItemMeta(meta);
         }
         return filled;
+    }
+
+    private static long nowSeconds() {
+        return System.currentTimeMillis() / 1000L;
+    }
+
+    private ItemStack tabItem(Tab tab, Tab current) {
+        boolean exchange = tab == Tab.EXCHANGE;
+        long hours = Math.max(1L, plugin.getConfig().getLong("banker.deposit.interval-hours", 12L));
+        String key = exchange ? "gui.banker.tab-exchange" : "gui.banker.tab-deposit";
+        List<String> lore = new ArrayList<>(lang().lines(key + "-lore", "hours", String.valueOf(hours)));
+        boolean open = tab == current;
+        if (open) {
+            lore.add(LoreBlocks.separator(lang().style()));
+            lore.add(lang().text("gui.banker.tab-open"));
+        } else {
+            lore.addAll(LoreBlocks.clicks(lang().style(),
+                    LoreBlocks.hint(LoreBlocks.Click.LEFT, lang().text("gui.banker.tab-click"))));
+        }
+        ItemStack item = GuiUtils.createCustomHead(exchange ? HeadTextures.TAB_SELLER : HeadTextures.BANKER_ACCOUNT,
+                lang().text(key), lore);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.getPersistentDataContainer().set(actionKey(), PersistentDataType.STRING,
+                    exchange ? "tab-exchange" : "tab-deposit");
+            if (open) meta.setEnchantmentGlintOverride(true);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    private ItemStack depositInfoItem(LoveEconomy economy, int feePercent) {
+        long hours = Math.max(1L, plugin.getConfig().getLong("banker.deposit.interval-hours", 12L));
+        ItemStack item = GuiUtils.createCustomHead(HeadTextures.NPC_HEADER, lang().text("gui.banker.dep-info-title"),
+                lang().lines("gui.banker.dep-info-lore", "hours", String.valueOf(hours),
+                        "fee", String.valueOf(feePercent),
+                        "max", CoinFormat.formatGlyphs(economy, plugin.getBankerManager().maxDeposit())));
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.getPersistentDataContainer().set(actionKey(), PersistentDataType.STRING, "info");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    private void renderDepositTab(Inventory inv, LoveEconomy economy, Session session, int feePercent) {
+        var bankers = plugin.getBankerManager();
+        var deposit = bankers.settle(player.getUniqueId(), nowSeconds());
+        inv.setItem(SLOT_INVEST, investItem(economy, session.deposited, feePercent, bankers.depositsReady()));
+        inv.setItem(SLOT_STATUS, statusItem(economy, deposit));
+        inv.setItem(SLOT_WITHDRAW, withdrawItem(deposit));
+    }
+
+    /** A button that cannot be used now: grey dye, "Name | Недоступно", reason and the blocked click (gui_gen 10.4). */
+    private ItemStack disabledButton(String name, String reason, LoreBlocks.Hint blocked, String action) {
+        List<String> lore = new ArrayList<>(LoreBlocks.blocked(lang().style(), "unavailable", reason, blocked));
+        List<Component> lines = new ArrayList<>();
+        for (String line : lore) lines.add(GuiUtils.line(player, line));
+        ItemStack item = GuiUtils.createItem(Material.GRAY_DYE,
+                GuiUtils.line(player, LoreBlocks.disabledName(lang().style(), name)), lines);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.getPersistentDataContainer().set(actionKey(), PersistentDataType.STRING, action);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    private ItemStack investItem(LoveEconomy economy, long onTable, int feePercent, boolean ready) {
+        String name = lang().text("gui.banker.dep-invest");
+        String plainName = name.contains("|") ? name.substring(0, name.indexOf('|')).replaceAll("<[^>]*>", "").trim() : name;
+        boolean on = plugin.getBankerManager().depositsEnabled();
+        if (!on || !ready || onTable <= 0) {
+            return disabledButton(plainName,
+                    lang().text(!on ? "gui.banker.dep-disabled" : ready ? "gui.banker.dep-invest-reason-empty"
+                            : "gui.banker.dep-invest-reason-loading"),
+                    LoreBlocks.hint(LoreBlocks.Click.LEFT, lang().text("gui.banker.dep-invest-click")), "invest");
+        }
+        List<String> lore = new ArrayList<>(lang().lines("gui.banker.dep-invest-lore",
+                "sum", CoinFormat.formatGlyphs(economy, onTable), "fee", String.valueOf(feePercent)));
+        lore.addAll(LoreBlocks.clicks(lang().style(),
+                LoreBlocks.hint(LoreBlocks.Click.LEFT, lang().text("gui.banker.dep-invest-click"))));
+        ItemStack item = GuiUtils.createCustomHead(HeadTextures.BANKER_DEPOSIT, name, lore);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.getPersistentDataContainer().set(actionKey(), PersistentDataType.STRING, "invest");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    private ItemStack statusItem(LoveEconomy economy, dev.lovelace.loveshops.managers.BankerManager.Deposit d) {
+        ItemStack item;
+        if (d == null) {
+            item = GuiUtils.createCustomHead(HeadTextures.WANDERER_INFO,
+                    lang().text("gui.banker.dep-status", "state", lang().text("gui.banker.dep-status-state-none")),
+                    lang().lines("gui.banker.dep-status-none-lore"));
+        } else {
+            var bankers = plugin.getBankerManager();
+            long next = bankers.secondsToNextStep(d, nowSeconds());
+            String nextText = next <= 0 ? lang().text("gui.banker.dep-next-now")
+                    : lang().text("gui.banker.dep-next-in", "time", formatDuration(next));
+            double driftPercent = (bankers.politenessOf(player.getUniqueId()) - bankers.neutralLevel())
+                    * plugin.getConfig().getDouble("banker.deposit.politeness-drift-percent", 0.2);
+            item = GuiUtils.createCustomHead(HeadTextures.WANDERER_INFO,
+                    lang().text("gui.banker.dep-status", "state", lang().text("gui.banker.dep-status-state-open")),
+                    lang().lines("gui.banker.dep-status-lore",
+                            "balance", CoinFormat.formatGlyphs(economy, d.balance()),
+                            "principal", CoinFormat.formatGlyphs(economy, d.principal()),
+                            "result", resultText(d),
+                            "next", nextText,
+                            "drift", String.format(java.util.Locale.ROOT, "%+.1f", driftPercent)));
+        }
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.getPersistentDataContainer().set(actionKey(), PersistentDataType.STRING, "status");
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    private String resultText(dev.lovelace.loveshops.managers.BankerManager.Deposit d) {
+        if (d.principal() <= 0) return lang().text("gui.banker.dep-result-zero");
+        double percent = (d.balance() - d.principal()) * 100.0 / d.principal();
+        String shown = String.format(java.util.Locale.ROOT, "%.1f", Math.abs(percent));
+        if (percent > 0.05) return lang().text("gui.banker.dep-result-plus", "percent", shown);
+        if (percent < -0.05) return lang().text("gui.banker.dep-result-minus", "percent", shown);
+        return lang().text("gui.banker.dep-result-zero");
+    }
+
+    private String formatDuration(long seconds) {
+        long minutes = Math.max(1L, (seconds + 59) / 60);
+        if (minutes < 60) return lang().text("gui.banker.dep-time-m", "m", String.valueOf(minutes));
+        return lang().text("gui.banker.dep-time-hm", "h", String.valueOf(minutes / 60), "m", String.valueOf(minutes % 60));
+    }
+
+    private ItemStack withdrawItem(dev.lovelace.loveshops.managers.BankerManager.Deposit d) {
+        String name = lang().text("gui.banker.dep-withdraw");
+        String plainName = name.substring(0, name.indexOf('|')).replaceAll("<[^>]*>", "").trim();
+        LoreBlocks.Hint hint = LoreBlocks.hint(LoreBlocks.Click.LEFT, lang().text("gui.banker.dep-withdraw-click"));
+        if (d == null) {
+            return disabledButton(plainName, lang().text("gui.banker.dep-withdraw-reason-none"), hint, "withdraw");
+        }
+        LoveEconomy economy = plugin.getEconomy().orElse(null);
+        if (d.balance() > 0 && economy != null && !economy.canFit(player, d.balance())) {
+            return disabledButton(plainName, lang().text("gui.banker.dep-withdraw-reason-room"), hint, "withdraw");
+        }
+        List<String> lore = new ArrayList<>(lang().lines("gui.banker.dep-withdraw-lore"));
+        lore.addAll(LoreBlocks.clicks(lang().style(), hint));
+        ItemStack item = GuiUtils.createCustomHead(HeadTextures.BANKER_WITHDRAW, name, lore);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.getPersistentDataContainer().set(actionKey(), PersistentDataType.STRING, "withdraw");
+            item.setItemMeta(meta);
+        }
+        return item;
     }
 
     public static String getCoinName(Denomination den) {
@@ -365,6 +551,81 @@ public class BankerGui {
         if (session != null) {
             session.showExchangeRates = !session.showExchangeRates;
         }
+    }
+
+    /** The coin table's slot depends on the tab (see {@link #SLOT_DEPOSIT_TAB_TABLE}). */
+    public static int tableSlot(Player player) {
+        return tab(player) == Tab.DEPOSIT ? SLOT_DEPOSIT_TAB_TABLE : SLOT_DEPOSIT;
+    }
+
+    public static Tab tab(Player player) {
+        Session session = SESSIONS.get(player.getUniqueId());
+        return session == null ? Tab.EXCHANGE : session.tab;
+    }
+
+    public static void setTab(Player player, Tab tab) {
+        Session session = SESSIONS.get(player.getUniqueId());
+        if (session != null) session.tab = tab;
+    }
+
+    /** Rejected click on a button: bass note and the reason in chat (gui_gen 10.4). */
+    private static void deny(LoveShops plugin, Player player, String langKey, String... kv) {
+        player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BASS, 0.7f, 0.8f);
+        MessageUtils.event(player, plugin.getLangManager().text(langKey, kv));
+    }
+
+    /** Moves everything on the coin table into the deposit. Returns true when the table was emptied. */
+    public static boolean invest(LoveShops plugin, Player player) {
+        LoveEconomy economy = plugin.getEconomy().orElse(null);
+        Session session = SESSIONS.get(player.getUniqueId());
+        if (economy == null || session == null || session.tab != Tab.DEPOSIT) return false;
+        if (!session.lock.compareAndSet(false, true)) return false;
+        try {
+            var bankers = plugin.getBankerManager();
+            if (session.deposited <= 0) {
+                deny(plugin, player, "gui.banker.dep-invest-reason-empty");
+                return false;
+            }
+            var result = bankers.invest(player.getUniqueId(), session.deposited, nowSeconds());
+            switch (result.status()) {
+                case OK -> {
+                    session.deposited = 0;
+                    session.maxInputUnit = 0;
+                    session.minInputUnit = 0;
+                    player.playSound(player.getLocation(), org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.1f);
+                    MessageUtils.event(player, plugin.getLangManager().text("gui.banker.dep-invested",
+                            "net", CoinFormat.formatGlyphs(economy, result.net()),
+                            "fee", CoinFormat.formatGlyphs(economy, result.fee())));
+                    return true;
+                }
+                case LIMIT -> deny(plugin, player, "gui.banker.dep-invest-limit",
+                        "room", CoinFormat.formatGlyphs(economy, result.room()));
+                case TOO_SMALL -> deny(plugin, player, "gui.banker.dep-invest-small",
+                        "min", CoinFormat.formatGlyphs(economy, bankers.minDeposit()));
+                case NOT_READY -> deny(plugin, player, "gui.banker.dep-not-ready");
+                case DISABLED -> deny(plugin, player, "gui.banker.dep-disabled");
+            }
+            return false;
+        } finally { session.lock.set(false); }
+    }
+
+    /** Pays the whole deposit out (the coins arrive a moment later, after the record is gone). */
+    public static boolean withdrawDeposit(LoveShops plugin, Player player) {
+        LoveEconomy economy = plugin.getEconomy().orElse(null);
+        Session session = SESSIONS.get(player.getUniqueId());
+        if (economy == null || session == null || session.tab != Tab.DEPOSIT) return false;
+        if (!session.lock.compareAndSet(false, true)) return false;
+        try {
+            switch (plugin.getBankerManager().withdraw(player, economy, nowSeconds())) {
+                case OK -> {
+                    return true;
+                }
+                case NONE -> deny(plugin, player, "gui.banker.deposit-none");
+                case NO_ROOM -> deny(plugin, player, "gui.banker.deposit-no-room");
+                case NOT_READY -> deny(plugin, player, "gui.banker.dep-not-ready");
+            }
+            return false;
+        } finally { session.lock.set(false); }
     }
 
     public static long depositStack(LoveShops plugin, Player player, ItemStack stack) {
@@ -523,6 +784,7 @@ public class BankerGui {
         private long maxInputUnit;
         private long minInputUnit;
         private boolean showExchangeRates;
+        private Tab tab = Tab.EXCHANGE;
         private Inventory inventory;
         private LoveEconomy economy;
         private final AtomicBoolean lock = new AtomicBoolean(false);

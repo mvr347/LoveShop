@@ -131,6 +131,17 @@ public class DatabaseManager {
                 );
             """);
 
+            // 12. banker_deposits — рисковый вклад банкира (суммы в наименьшей единице монет, время в epoch-секундах)
+            stmt.execute("""
+                CREATE TABLE IF NOT EXISTS banker_deposits (
+                    player_uuid TEXT PRIMARY KEY NOT NULL,
+                    principal INTEGER NOT NULL,
+                    balance INTEGER NOT NULL,
+                    last_step_at INTEGER NOT NULL,
+                    opened_at INTEGER NOT NULL
+                );
+            """);
+
             createMarketTables(stmt);
             createCaravanAndCommissionTables(stmt);
 
