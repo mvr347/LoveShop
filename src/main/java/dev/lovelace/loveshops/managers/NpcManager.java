@@ -439,11 +439,26 @@ public class NpcManager {
         if (!bridge().available()) return;
 
         Location loc = new Location(world, npc.x(), npc.y(), npc.z(), npc.yaw(), npc.pitch());
-        if (!loc.getChunk().isLoaded()) {
-            loc.getChunk().load();
+        int cx = loc.getBlockX() >> 4, cz = loc.getBlockZ() >> 4;
+        if (world.isChunkLoaded(cx, cz)) {
+            spawnProviderNpc(npc, loc);
+            return;
         }
+        // Never load a chunk synchronously here: at startup every NPC in an unloaded chunk blocked the main thread
+        // (300+ ms in one log). The row is re-read after the load, because it may have been removed or edited meanwhile.
+        world.getChunkAtAsync(cx, cz).thenAccept(chunk -> Bukkit.getScheduler().runTask(plugin, () -> {
+            NpcData current = loadedNpcs.get(npc.uuid());
+            if (current == null || !plugin.isEnabled()) return;
+            spawnProviderNpc(current, new Location(world, current.x(), current.y(), current.z(), current.yaw(), current.pitch()));
+        })).exceptionally(t -> {
+            plugin.getLogger().warning("NPC " + npc.uuid() + ": не удалось загрузить чанк: " + t.getMessage());
+            return null;
+        });
+    }
 
-        spawnProviderNpc(npc, loc);
+    /** End index (exclusive) of the batch that starts at {@code from}; {@code size} below 1 is treated as 1. */
+    static int batchEnd(int from, int size, int total) {
+        return Math.min(total, from + Math.max(1, size));
     }
 
     /**
@@ -577,8 +592,19 @@ public class NpcManager {
             purgeOrphanEventNpcs();
         }
         retagged = 0;
-        for (NpcData npc : loadedNpcs.values()) {
-            spawnNpcEntity(npc);
+        // Spawn in small batches over several ticks: one pass over every NPC held the main thread for 300+ ms at start.
+        spawnBatch(new ArrayList<>(loadedNpcs.values()), 0, Math.max(1, plugin.getConfig().getInt("npc.spawn-batch-size", 4)));
+    }
+
+    private void spawnBatch(List<NpcData> queue, int from, int size) {
+        if (!plugin.isEnabled()) return;
+        int end = batchEnd(from, size, queue.size());
+        for (int i = from; i < end; i++) {
+            spawnNpcEntity(queue.get(i));
+        }
+        if (end < queue.size()) {
+            Bukkit.getScheduler().runTaskLater(plugin, () -> spawnBatch(queue, end, size), 1L);
+            return;
         }
         if (retagged > 0) {
             plugin.getLogger().info("NPC: повторно помечено NPC провайдера '" + bridge().providerId()
