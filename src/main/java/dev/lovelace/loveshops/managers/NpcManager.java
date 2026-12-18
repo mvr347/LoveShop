@@ -48,6 +48,8 @@ public class NpcManager {
     private static final String TAG_EPHEMERAL = "loveshops_ephemeral";
     /** Event NPCs already hidden in this run: the 30-second scheduler does nothing more for them until their event. */
     private final Set<UUID> hiddenEvent = ConcurrentHashMap.newKeySet();
+    /** Event NPCs whose chunk is being loaded asynchronously, so a second sync pass does not queue another load. */
+    private final Set<UUID> pendingEventLoads = ConcurrentHashMap.newKeySet();
 
     public static boolean isEphemeralType(String type) {
         return type != null && EPHEMERAL_TYPES.contains(type.toLowerCase(Locale.ROOT));
@@ -659,7 +661,26 @@ public class NpcManager {
         }
         try {
             Location loc = new Location(world, npc.x(), npc.y(), npc.z(), npc.yaw(), npc.pitch());
-            if (!loc.getChunk().isLoaded()) loc.getChunk().load();
+            int cx = loc.getBlockX() >> 4, cz = loc.getBlockZ() >> 4;
+            if (!chunkLoaded(world, cx, cz)) {
+                // A synchronous load here generated a missing chunk on the main thread (4.8 s freeze when the daily caravan
+                // arrived). Load it asynchronously and run the whole decision again: the row, the event state and the
+                // provider NPC may all have changed meanwhile. One pending load per NPC; a failed load is only logged.
+                if (!pendingEventLoads.add(npc.uuid())) return;
+                world.getChunkAtAsync(cx, cz).whenComplete((chunk, failure) -> {
+                    if (!plugin.isEnabled()) return;
+                    Bukkit.getScheduler().runTask(plugin, () -> {
+                        pendingEventLoads.remove(npc.uuid());
+                        if (failure != null) {
+                            plugin.getLogger().warning("NPC события " + npc.type() + ": не удалось загрузить чанк: " + failure.getMessage());
+                            return;
+                        }
+                        NpcData current = loadedNpcs.get(npc.uuid());
+                        if (current != null) spawnNpcEntity(current);
+                    });
+                });
+                return;
+            }
             Map<String, String> tags = new HashMap<>(tagsOf(npc.uuid(), npc.type()));
             tags.put(NpcTags.EPHEMERAL, "true");
             NpcSpec spec = NpcSpec.at(NpcText.section(npc.name()), loc).withTags(tags);
