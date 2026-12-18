@@ -213,7 +213,7 @@ public final class StallNpcService {
      * chunks are simply refreshed by the first pass after the chunk loads.
      */
     private static boolean chunkLoaded(Location loc) {
-        return loc.getWorld().isChunkLoaded(loc.getBlockX() >> 4, loc.getBlockZ() >> 4);
+        return chunkLoaded(loc.getWorld(), loc.getBlockX() >> 4, loc.getBlockZ() >> 4);
     }
 
     private static boolean restoreSign(org.bukkit.block.Block block, String data) {
@@ -341,7 +341,7 @@ public final class StallNpcService {
      */
     private static void showIfHidden(NpcHandle npc, Location where) {
         if (npc.spawned() || where == null || where.getWorld() == null) return;
-        if (where.getWorld().isChunkLoaded(where.getBlockX() >> 4, where.getBlockZ() >> 4)) npc.spawn();
+        if (chunkLoaded(where.getWorld(), where.getBlockX() >> 4, where.getBlockZ() >> 4)) npc.spawn();
     }
 
     public List<TradePoint> reconcile(java.util.Collection<TradePoint> points,
@@ -431,5 +431,17 @@ public final class StallNpcService {
             hardDestroy(npc);
         }
         return changed;
+    }
+
+    /**
+     * World#isChunkLoaded that treats a core refusing the question as "not loaded": Soulshale throws
+     * IllegalStateException("Chunk state: not loaded or not found") for a chunk it does not hold.
+     */
+    private static boolean chunkLoaded(org.bukkit.World w, int cx, int cz) {
+        try {
+            return w.isChunkLoaded(cx, cz);
+        } catch (IllegalStateException e) {
+            return false;
+        }
     }
 }
