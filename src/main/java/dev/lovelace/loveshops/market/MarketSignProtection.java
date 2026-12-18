@@ -44,8 +44,7 @@ final class MarketSignProtection implements Listener {
         if (dx == 0 && dy == 0 && dz == 0) return true;
         if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) != 1) return false;
         // Nearby only, never load a chunk to protect a sign that is not loaded.
-        if (!location.getWorld()
-                .isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)) return false;
+        if (!chunkLoaded(location.getWorld(), location.getBlockX() >> 4, location.getBlockZ() >> 4)) return false;
         Block sign = location.getBlock();
         var data = sign.getBlockData();
         BlockFace support;
@@ -103,5 +102,17 @@ final class MarketSignProtection implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void retract(BlockPistonRetractEvent e) {
         if (e.getBlocks().stream().anyMatch(this::protectedBlock)) e.setCancelled(true);
+    }
+
+    /**
+     * World#isChunkLoaded that treats a core refusing the question as "not loaded": Soulshale throws
+     * IllegalStateException("Chunk state: not loaded or not found") for a chunk it does not hold.
+     */
+    private static boolean chunkLoaded(org.bukkit.World w, int cx, int cz) {
+        try {
+            return w.isChunkLoaded(cx, cz);
+        } catch (IllegalStateException e) {
+            return false;
+        }
     }
 }

@@ -440,7 +440,7 @@ public class NpcManager {
 
         Location loc = new Location(world, npc.x(), npc.y(), npc.z(), npc.yaw(), npc.pitch());
         int cx = loc.getBlockX() >> 4, cz = loc.getBlockZ() >> 4;
-        if (world.isChunkLoaded(cx, cz)) {
+        if (chunkLoaded(world, cx, cz)) {
             spawnProviderNpc(npc, loc);
             return;
         }
@@ -947,5 +947,17 @@ public class NpcManager {
             rs.getLong("created_at"),
             rs.getLong("updated_at")
         );
+    }
+
+    /**
+     * World#isChunkLoaded that treats a core refusing the question as "not loaded": Soulshale throws
+     * IllegalStateException("Chunk state: not loaded or not found") for a chunk it does not hold.
+     */
+    private static boolean chunkLoaded(org.bukkit.World w, int cx, int cz) {
+        try {
+            return w.isChunkLoaded(cx, cz);
+        } catch (IllegalStateException e) {
+            return false;
+        }
     }
 }
