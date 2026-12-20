@@ -13,7 +13,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 public class ShopsCommand implements CommandExecutor, TabCompleter {
 
@@ -120,21 +119,10 @@ public class ShopsCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(MessageUtils.parse("<green>Меню " + menuType + " успешно открыто для " + target.getName() + "!</green>"));
                 }
             }
-            case "reload" -> redirectToAdmin(sender, "/loveshopsadmin reload", "loveshops.admin.reload");
-            case "npc" -> redirectToAdmin(sender, "/loveshopsadmin npc", "loveshops.admin");
-            case "event" -> redirectToAdmin(sender, "/loveshopsadmin event", "loveshops.admin");
-            case "wanderer" -> redirectToAdmin(sender, "/loveshopsadmin event wanderer", "loveshops.admin.wanderer");
             default -> sendHelp(sender);
         }
 
         return true;
-    }
-
-    private void redirectToAdmin(CommandSender sender, String newCommand, String specificPermission) {
-        if (sender.hasPermission(specificPermission) || sender.hasPermission("loveshops.admin")) {
-            sender.sendMessage(plugin.getLangManager().getMessage("commands.admin-moved",
-                "<yellow>Эта команда переехала: используйте <gold>{command}</gold>.</yellow>", Map.of("command", newCommand)));
-        }
     }
 
     private void sendHelp(CommandSender sender) {
@@ -166,9 +154,6 @@ public class ShopsCommand implements CommandExecutor, TabCompleter {
 
         if (args.length == 1) {
             completions.addAll(List.of("gui", "open", "help"));
-            if (sender.hasPermission("loveshops.admin")) {
-                completions.addAll(List.of("npc", "event", "wanderer", "reload"));
-            }
         } else if (args.length == 2 && (args[0].equalsIgnoreCase("gui") || args[0].equalsIgnoreCase("open") || args[0].equalsIgnoreCase("openmenu"))) {
             completions.addAll(List.of("wanderer", "banker", "caravaner", "commissioner", "lostcaravan", "warmerchant"));
         } else if (args.length == 3 && (args[0].equalsIgnoreCase("gui") || args[0].equalsIgnoreCase("open") || args[0].equalsIgnoreCase("openmenu"))) {
