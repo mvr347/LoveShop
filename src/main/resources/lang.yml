@@ -40,7 +40,6 @@ commands:
   invalid-status: "<red>Неверный статус! Допустимые значения: default, good, bad, aggressive</red>"
   # Единый формат для всех help-выводов плагина: разделитель, список
   # "<aqua>/команда аргументы</aqua> <gray>- описание</gray>", разделитель.
-  admin-moved: "<yellow>Эта команда переехала: используйте <aqua>{command}</aqua>.</yellow>"
   help-header: "<dark_gray>========== <aqua>Помощь</aqua> ==========</dark_gray>"
   help-admin: "<aqua>/loveshopsadmin</aqua> <gray>- Административные команды</gray>"
   help-footer: "<dark_gray>=========================================</dark_gray>"
