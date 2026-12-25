@@ -454,6 +454,8 @@ public class BankerGui {
 
     private static ItemStack getCustomStack(String id) {
         if (id == null || id.isBlank()) return null;
+        ItemStack own = dev.lovelace.loveshops.utils.OwnContent.item(id);
+        if (own != null) return own;
         initItemsAdder();
         if (iaGetInstance == null || iaGetItemStack == null) return null;
         try {

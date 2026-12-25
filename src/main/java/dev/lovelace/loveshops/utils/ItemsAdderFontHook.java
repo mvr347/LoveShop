@@ -51,6 +51,8 @@ public final class ItemsAdderFontHook {
                     .replaceAll("%ia_([a-zA-Z0-9_:]+)%", "<white>%ia_$1%</white>");
         }
 
+        text = OwnContent.glyphs(text);
+
         if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             try {
                 text = PlaceholderAPI.setPlaceholders(player, text);

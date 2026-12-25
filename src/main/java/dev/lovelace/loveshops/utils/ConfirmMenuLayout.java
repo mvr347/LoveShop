@@ -60,8 +60,8 @@ public final class ConfirmMenuLayout {
 
     /** Why the 27-slot window cannot be shown, or null when it can. */
     static String unavailableReason(Player viewer) {
-        if (!Bukkit.getPluginManager().isPluginEnabled("ItemsAdder")) return "ItemsAdder is not enabled";
-        if (!Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) return "PlaceholderAPI is not enabled";
+        if (!OwnContent.active() && !Bukkit.getPluginManager().isPluginEnabled("ItemsAdder")) return "ItemsAdder is not enabled";
+        if (!OwnContent.active() && !Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) return "PlaceholderAPI is not enabled";
         if (ItemResolver.resolveItemsAdder(itemId(INVISIBLE_ITEM)) == null)
             return "ItemsAdder has no item '" + itemId(INVISIBLE_ITEM) + "'";
         if (!backgroundResolved(ItemsAdderFontHook.resolve(viewer, TITLE)))
