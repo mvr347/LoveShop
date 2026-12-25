@@ -48,7 +48,7 @@ LoveShops предоставляет торговцев-NPC:
 ## Зависимости
 
 - **LoveCore** (обязательно) — LoveEconomy
-- **Paper 1.21**
+- **Paper 26.3+**
 - **LoveEssential** (мягкая) — NPC через контракт `NpcProvider` из LoveCore; других провайдеров NPC нет (2026-11-21)
 
 ## Поздний запуск NPC-провайдера
