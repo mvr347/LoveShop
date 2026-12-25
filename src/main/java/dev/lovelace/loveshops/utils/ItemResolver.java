@@ -136,6 +136,7 @@ public final class ItemResolver {
 
     @Nullable
     public static ItemStack resolveItemsAdder(String id) {
+        if (OwnContent.active()) return OwnContent.item(id);
         initItemsAdder();
         if (iaGetInstance == null || iaGetItemStack == null) return null;
         try {
@@ -157,6 +158,11 @@ public final class ItemResolver {
         if (item == null || item.getType().isAir() || targetId == null || targetId.isBlank()) return false;
 
         String raw = targetId.trim();
+
+        String own = OwnContent.itemId(item);
+        if (own != null && (own.equalsIgnoreCase(raw) || raw.equalsIgnoreCase("itemsadder:" + own))) {
+            return true;
+        }
 
         // Проверка через ItemsAdder CustomStack
         initItemsAdder();
