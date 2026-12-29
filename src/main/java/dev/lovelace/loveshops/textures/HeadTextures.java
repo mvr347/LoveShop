@@ -39,7 +39,7 @@ public final class HeadTextures {
      * Иконка вкладки Buyer (скупщик) для переключения между меню GUI.
      */
     public static final String TAB_BUYER =
-            HeadsConfig.get("tab-buyer", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZWZiNmEzZDdkYmE5N2JiNmU3Zjc5YTE1NjI3YWVjNjM2OTc5MTIzM2Y4MzNmYTc0OWVmMjFiZWQ3OWU5OCJ9fX0=");
+            HeadsConfig.get("tab-buyer", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZWZiNmEzZDdkYmE5N2JiNmU3Zjc5YTE1NjI3YWVjNjM2OTc5MTIzM2Y4MzNmYTc0OWVmMjFiZWQ3OWU1OWU5OCJ9fX0=");
 
     /**
      * Иконка товаров для торговых точек.
@@ -53,25 +53,25 @@ public final class HeadTextures {
      * Голова свитка для заключения сделки со Странником.
      */
     public static final String WANDERER_CONTRACT =
-            HeadsConfig.get("wanderer-contract", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZTI0ZGJmN2E0MGNiNDcyNmNjYWRhYTNmNmYzMWRkMWQxNzRhMWE5NTg5YTY0YTc5YmYzNDIxYTZjNzc5NzUifX19");
+            HeadsConfig.get("wanderer-contract", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNzc3ZTQwYmIwYjM3MWIzNzQ1ZGZlNWVkNTIwMzNmZmNmYzhjODJmZWVmYzI1YjM0YmFjN2FlZDFmZjljZTU4ZiJ9fX0=");
 
     /**
      * Песочные часы для ожидания доставки Странника.
      */
     public static final String WANDERER_WAITING =
-            HeadsConfig.get("wanderer-waiting", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZmM4MDM5MmJhMGE0MjkxMWU1NTgwNDM3OTExZGFkNTVjODE2NDExNmExMDg5Y2YxMWRlYjY5Y2FlM2QxYmEzIn19fQ==");
+            HeadsConfig.get("wanderer-waiting", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMThlYTliNjllYjBiMDExMWMyMTAxNGEyZjc1NjJmMjU2NDdhODQ5NWJkYjZiZjE0NzRiZjQzNGNiODE1ZmYxZSJ9fX0=");
 
     /**
      * Информационная иконка заказа Странника.
      */
     public static final String WANDERER_INFO =
-            HeadsConfig.get("wanderer-info", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMzkxZDZkNmFmNWNmMmRjZDE5MDA1NmY2YmMyNmFlZTNjMmRhNWNmYzM2OTUxNWE0MmE5NWU0NmYzNmQzN2I0In19fQ==");
+            HeadsConfig.get("wanderer-info", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjgwZDMyOTVkM2Q5YWJkNjI3NzZhYmNiOGRhNzU2ZjI5OGE1NDVmZWU5NDk4YzRmNjlhMWMyYzc4NTI0YzgyNCJ9fX0=");
 
     /**
      * Кнопка завершения/сброса заказа Странника.
      */
     public static final String WANDERER_RESET =
-            HeadsConfig.get("wanderer-reset", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNmZhNzY0MTk3N2EzNmE3MTFkZGMxNWE4NTVlZThkZGYyYjQ4ZDY2MWQ4MzczM2FlY2FiZjQ3OTQyZDU3MzkxIn19fQ==");
+            HeadsConfig.get("wanderer-reset", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOTNkN2E5ZWUzMTM0OGEzNTc1NDM4M2MxNjdmYTMzYWJjMDJlOGU2OGNhMmM0YTk2OTE0MDBlN2ZlMzRiM2ViNSJ9fX0=");
 
     /**
      * Слот «Ваша валюта» у Банкира: пусто (депозит = 0).
@@ -109,7 +109,7 @@ public final class HeadTextures {
 
     /** Стрелка влево (стандарт gui_gen «Arrow Left»): предыдущая страница. */
     public static final String ARROW_LEFT =
-            HeadsConfig.get("arrow-left", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODRkZjJjZWZhZDQ4YzEwMDYzZDczNTM5OWY5MDRmYWE0NjA4ZmQ0NjZkZWYxZGU5ZTU1YjFhMzY2NWUzODYwMyJ9fX0=");
+            HeadsConfig.get("arrow-left", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjZkYWI3MjcxZjRmZjA0ZDU0NDAyMTkwNjdhMTA5YjVjMGMxZDFlMDFlYzYwMmMwMDIwNDc2ZjdlYjYxMjE4MCJ9fX0=");
 
     /** Стрелка вправо (стандарт gui_gen «Arrow Right»): следующая страница. */
     public static final String ARROW_RIGHT =
@@ -125,11 +125,11 @@ public final class HeadTextures {
     public static final String HEAD_DELETE_NO = MARKET_CLOSED;
 
     public static final String CARAVAN_LOST_INFO =
-            HeadsConfig.get("caravan-lost-info", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMzkxZDZkNmFmNWNmMmRjZDE5MDA1NmY2YmMyNmFlZTNjMmRhNWNmYzM2OTUxNWE0MmE5NWU0NmYzNmQzN2I0In19fQ==");
+            HeadsConfig.get("caravan-lost-info", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjgwZDMyOTVkM2Q5YWJkNjI3NzZhYmNiOGRhNzU2ZjI5OGE1NDVmZWU5NDk4YzRmNjlhMWMyYzc4NTI0YzgyNCJ9fX0=");
     public static final String CARAVAN_LOST_DEPOSIT =
             HeadsConfig.get("caravan-lost-deposit", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNjRjMTY0YmFjMjE4NGE3NmExZWU5NjkxMzI0MmUzMzVmMWQ0MTFjYWZmNTEyMDVlYTM5YjIwNWU2ZjhmMDU4YSJ9fX0=");
     public static final String CARAVAN_LOST_TIMER =
-            HeadsConfig.get("caravan-lost-timer", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZmM4MDM5MmJhMGE0MjkxMWU1NTgwNDM3OTExZGFkNTVjODE2NDExNmExMDg5Y2YxMWRlYjY5Y2FlM2QxYmEzIn19fQ==");
+            HeadsConfig.get("caravan-lost-timer", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMThlYTliNjllYjBiMDExMWMyMTAxNGEyZjc1NjJmMjU2NDdhODQ5NWJkYjZiZjE0NzRiZjQzNGNiODE1ZmYxZSJ9fX0=");
     public static final String CARAVAN_LOST_CRATE =
             HeadsConfig.get("caravan-lost-crate", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMTcxMTQwNjVhM2M5NWM1ZDIyNTE4OGFkN2JmZGFhOWI4YjA4NDVkZjRlMzZjMjRiNDUzNDdmZDc0NzBhNyJ9fX0=");
     public static final String CARAVAN_LOST_SECRET =
@@ -139,11 +139,11 @@ public final class HeadTextures {
     public static final String CARAVAN_CRATE_COMPLETED =
             HeadsConfig.get("caravan-crate-completed", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvM2UyOGVkYzczM2YzMWFmY2I0ZWM0YWY4YWM4NzMxMDc5ZGY5YzUzNmU2YWExNGNiMjI2Njc4Mzg1YmZmMjkyZCJ9fX0=");
     public static final String COMMISSION_INFO =
-            HeadsConfig.get("commission-info", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMzkxZDZkNmFmNWNmMmRjZDE5MDA1NmY2YmMyNmFlZTNjMmRhNWNmYzM2OTUxNWE0MmE5NWU0NmYzNmQzN2I0In19fQ==");
+            HeadsConfig.get("commission-info", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjgwZDMyOTVkM2Q5YWJkNjI3NzZhYmNiOGRhNzU2ZjI5OGE1NDVmZWU5NDk4YzRmNjlhMWMyYzc4NTI0YzgyNCJ9fX0=");
     public static final String COMMISSION_LIST =
             HeadsConfig.get("commission-list", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZmM2MjExMGQ4MTg4NDQxZDIxNzk0NDM0ZjY3ZDEyYTAyMWI3NDAyYzhkYWE0MmQ0ZmVhMzIzZTdlMTllMGJiNyJ9fX0=");
     public static final String COMMISSION_MY_LOTS =
-            HeadsConfig.get("commission-my-lots", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZWZiNmEzZDdkYmE5N2JiNmU3Zjc5YTE1NjI3YWVjNjM2OTc5MTIzM2Y4MzNmYTc0OWVmMjFiZWQ3OWU5OCJ9fX0=");
+            HeadsConfig.get("commission-my-lots", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZWZiNmEzZDdkYmE5N2JiNmU3Zjc5YTE1NjI3YWVjNjM2OTc5MTIzM2Y4MzNmYTc0OWVmMjFiZWQ3OWU1OWU5OCJ9fX0=");
     public static final String COMMISSION_PRICE =
             HeadsConfig.get("commission-price", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNjRjMTY0YmFjMjE4NGE3NmExZWU5NjkxMzI0MmUzMzVmMWQ0MTFjYWZmNTEyMDVlYTM5YjIwNWU2ZjhmMDU4YSJ9fX0=");
 
