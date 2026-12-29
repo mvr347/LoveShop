@@ -21,7 +21,8 @@ final class HeadsConfig {
         if (yaml == null) {
             return fallback;
         }
-        return yaml.getString(key, fallback);
+        String value = yaml.getString(key, fallback);
+        return HeadValues.broken(value) ? fallback : value;
     }
 
     private static YamlConfiguration config() {
