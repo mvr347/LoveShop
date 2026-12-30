@@ -1,5 +1,7 @@
 package dev.lovelace.loveshops.managers;
 
+import dev.lovelace.loveshops.models.DaggerBooks;
+import dev.lovelace.loveshops.utils.ExternalItems;
 import dev.lovelace.loveshops.utils.Money;
 import dev.lovelace.lovecore.api.economy.LoveEconomy;
 import dev.lovelace.loveshops.LoveShops;
@@ -1199,6 +1201,8 @@ public class LostCaravanManager {
             loadLootTables();
         }
 
+        List<String> bonusLines = new ArrayList<>();
+
         // Забираем 1 ящик
         crate.setAmount(crate.getAmount() - 1);
 
@@ -1250,6 +1254,17 @@ public class LostCaravanManager {
             rewardRarity.add(LootSelector.Rarity.COMMON);
         }
 
+        // 2026-12-30: a dagger enchant book on top of the table rolls, so its odds are one number per crate. Added in
+        // code: the server's crate tables are never extended by an update. No LoveTweaks - no book.
+        DaggerBooks.bonus(plugin.getConfig().getDouble(
+                        "caravan.lost.dagger-books.chance-percent." + (isSecret ? "secret" : "default"), isSecret ? 15.0 : 5.0), random)
+                .ifPresent(book -> {
+                    ItemStack item = ExternalItems.resolve(book.externalId(), 1);
+                    if (item == null) return;
+                    giveOrDropItem(player, item);
+                    bonusLines.add(book.name() + " <light_purple>x1</light_purple>");
+                });
+
         MessageUtils.sendMessage(player, "<gold>══════════════════════════════════</gold>");
         String qLabel = "bad".equals(quality) ? "<gray>скромный</gray>" : ("good".equals(quality) ? "<green>удачный</green>" : "<yellow>обычный</yellow>");
         MessageUtils.sendMessage(player, "<yellow>Вы открыли " + (isSecret ? "<gold>⚡ Секретный Ящик" : "📦 Ящик каравана") + "</yellow> <dark_gray>(" + qLabel + "<dark_gray>)</dark_gray>");
@@ -1260,6 +1275,7 @@ public class LostCaravanManager {
             String tag = LootSelector.colorTag(rewardRarity.get(i));
             MessageUtils.sendMessage(player, " <dark_gray>•</dark_gray> <" + tag + ">" + ItemResolver.displayNameOf(rw) + " x" + rw.getAmount() + "</" + tag + ">");
         }
+        for (String line : bonusLines) MessageUtils.sendMessage(player, " <dark_gray>•</dark_gray> " + line);
         MessageUtils.sendMessage(player, "<gold>══════════════════════════════════</gold>");
         return true;
     }

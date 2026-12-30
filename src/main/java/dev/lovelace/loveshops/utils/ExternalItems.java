@@ -17,6 +17,7 @@ import java.util.logging.Logger;
  * <pre>
  *   lovebrew:&lt;recipeId&gt;:&lt;stars&gt;          a finished drink (LoveBrewing API {@code createBeverageItem(String, int)})
  *   lovebrew:recipe_scroll:&lt;recipeId&gt;   a recipe scroll (LoveBrewing RecipeManager + RecipeShopItem)
+ *   lovetweaks:book:&lt;enchant&gt;:&lt;level&gt;    a LoveTweaks enchant book ({@code CustomEnchantManager#createEnchantedBook})
  *   lovetweaks:purification             the purification potion (LoveTweaks {@code PurificationPotion.create()})
  *   loveessential:traveler_ticket       the traveler ticket (LoveEssentialService#travelerTicket)
  *   loveadaptation:potion:&lt;1|2&gt;         the adaptation potion of that level (LoveAdaptation PotionManager)
@@ -32,7 +33,7 @@ public final class ExternalItems {
     public static boolean handles(@Nullable String id) {
         if (id == null) return false;
         String s = id.trim().toLowerCase(Locale.ROOT);
-        return s.startsWith("lovebrew:") || s.equals("lovetweaks:purification")
+        return s.startsWith("lovebrew:") || s.equals("lovetweaks:purification") || s.startsWith("lovetweaks:book:")
                 || s.equals("loveessential:traveler_ticket") || s.startsWith("loveadaptation:potion:");
     }
 
@@ -46,7 +47,7 @@ public final class ExternalItems {
         try {
             switch (parts[0].toLowerCase(Locale.ROOT)) {
                 case "lovebrew" -> stack = brew(parts);
-                case "lovetweaks" -> stack = purification();
+                case "lovetweaks" -> stack = parts.length > 2 ? enchantBook(parts) : purification();
                 case "loveessential" -> stack = travelerTicket();
                 case "loveadaptation" -> stack = adaptation(parts);
                 default -> { }
@@ -103,6 +104,21 @@ public final class ExternalItems {
         if (plugin == null || !plugin.isEnabled()) return null;
         Class<?> type = Class.forName("me.lovelace.loveTweaks.items.PurificationPotion", true, plugin.getClass().getClassLoader());
         return (ItemStack) type.getMethod("create").invoke(null);
+    }
+
+    private static ItemStack enchantBook(String[] parts) throws Exception {
+        if (parts.length != 4) return null;
+        Plugin plugin = Bukkit.getPluginManager().getPlugin("LoveTweaks");
+        if (plugin == null || !plugin.isEnabled()) return null;
+        Class<?> type = Class.forName("me.lovelace.loveTweaks.enchantments.CustomEnchantType", true, plugin.getClass().getClassLoader());
+        Object enchant = null;
+        for (Object constant : type.getEnumConstants()) {
+            if (((Enum<?>) constant).name().equalsIgnoreCase(parts[2].trim())) enchant = constant;
+        }
+        if (enchant == null) return null;
+        Object manager = plugin.getClass().getMethod("getCustomEnchantManager").invoke(plugin);
+        Method m = manager.getClass().getMethod("createEnchantedBook", type, int.class);
+        return (ItemStack) m.invoke(manager, enchant, Integer.parseInt(parts[3].trim()));
     }
 
     private static ItemStack travelerTicket() throws Exception {
