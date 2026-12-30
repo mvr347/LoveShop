@@ -3,6 +3,8 @@ package dev.lovelace.loveshops.models;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.Random;
 
 /**
  * The LoveTweaks dagger enchant books the Wanderer can bring. They are built in code, not listed in
@@ -26,6 +28,19 @@ public record DaggerBooks(String enchant, String title, int level) {
 
     private static void add(List<DaggerBooks> books, String enchant, String title, int maxLevel) {
         for (int level = 1; level <= maxLevel; level++) books.add(new DaggerBooks(enchant, title, level));
+    }
+
+    /**
+     * The bonus book of a lost caravan crate: with {@code chancePercent} one random book, level I three times as
+     * often as level II (the same ratio as the Wanderer's default weights).
+     */
+    public static Optional<DaggerBooks> bonus(double chancePercent, Random random) {
+        if (random.nextDouble() * 100.0 >= chancePercent) return Optional.empty();
+        List<DaggerBooks> weighted = new ArrayList<>();
+        for (DaggerBooks book : all()) {
+            for (int i = book.level() == 1 ? 3 : 1; i > 0; i--) weighted.add(book);
+        }
+        return Optional.of(weighted.get(random.nextInt(weighted.size())));
     }
 
     /** Pool id, also the key for a price override in prices.yml (wanderer). */
