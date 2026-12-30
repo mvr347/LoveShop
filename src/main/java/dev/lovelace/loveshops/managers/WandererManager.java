@@ -9,6 +9,8 @@ import dev.lovelace.lovecore.api.social.BehaviorLevels;
 import dev.lovelace.loveshops.LoveShops;
 import dev.lovelace.loveshops.models.WandererDeal;
 import dev.lovelace.loveshops.models.WandererDealItem;
+import dev.lovelace.loveshops.models.DaggerBooks;
+import dev.lovelace.loveshops.utils.ExternalItems;
 import dev.lovelace.loveshops.models.WandererItemConfig;
 import dev.lovelace.loveshops.models.WandererItemQuality;
 import dev.lovelace.loveshops.models.WandererRequestCategory;
@@ -435,7 +437,25 @@ public class WandererManager {
             }
         }
 
+        addDaggerBooks(pool);
         return pool;
+    }
+
+    /** Settings under {@code wanderer.dagger-books}; the defaults here serve a config written before the section existed. */
+    private void addDaggerBooks(List<WandererItemConfig> pool) {
+        var cfg = plugin.getConfig();
+        if (!cfg.getBoolean("wanderer.dagger-books.enabled", true)) return;
+        for (DaggerBooks book : DaggerBooks.all()) {
+            String suffix = "-level-" + book.level();
+            int weight = cfg.getInt("wanderer.dagger-books.weight" + suffix, book.level() == 1 ? 3 : 1);
+            // No LoveTweaks: the entry is left out, so a player never pays for a plain book.
+            if (weight <= 0 || ExternalItems.resolve(book.externalId(), 1) == null) continue;
+            Object raw = cfg.get("wanderer.dagger-books.price" + suffix, book.level() == 1 ? 300 : 600);
+            long scaled = Math.max(0L, Math.round(parsePoolPrice(raw) * Math.max(0.0, cfg.getDouble("wanderer.price-scale", 8.0))));
+            int price = plugin.getPricesManager().getWandererPrice(book.id(), (int) Math.min(Integer.MAX_VALUE, scaled));
+            pool.add(new WandererItemConfig(book.id(), "ENCHANTED_BOOK", book.name(), null, null, price, 1, weight,
+                    null, book.externalId(), WandererRequestCategory.ENCHANTMENTS.name()));
+        }
     }
 
     public List<WandererDealItem> rollRandomItems(int minItems, int maxItems) {

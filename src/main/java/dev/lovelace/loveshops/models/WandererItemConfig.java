@@ -1,5 +1,6 @@
 package dev.lovelace.loveshops.models;
 
+import dev.lovelace.loveshops.utils.ExternalItems;
 import dev.lovelace.loveshops.utils.MessageUtils;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -50,6 +51,11 @@ public record WandererItemConfig(
      *                spend identical seeds if called in a tight loop.
      */
     public ItemStack buildItemStack(WandererItemQuality quality, Random random) {
+        if (ExternalItems.handles(itemsAdderId)) {
+            ItemStack external = ExternalItems.resolve(itemsAdderId, amount);
+            if (external != null) return external;
+        }
+
         Material mat = Material.matchMaterial(material != null ? material : "STONE");
         if (mat == null) mat = Material.STONE;
 
