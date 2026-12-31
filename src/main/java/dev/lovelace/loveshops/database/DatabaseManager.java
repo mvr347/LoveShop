@@ -506,6 +506,9 @@ public class DatabaseManager {
             );
         """);
 
+        // what the standing bid really cost (tax included): a refund returns exactly this
+        addColumnIfMissing(stmt, "lost_caravan_lots", "bid_charged", "INTEGER NOT NULL DEFAULT 0");
+
         stmt.execute("""
             CREATE TABLE IF NOT EXISTS lost_caravan_bids (
                 id              INTEGER PRIMARY KEY AUTOINCREMENT,

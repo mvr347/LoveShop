@@ -1,5 +1,6 @@
 package dev.lovelace.loveshops.market;
 
+import dev.lovelace.loveshops.utils.NpcTax;
 import dev.lovelace.lovecore.api.economy.LoveEconomy;
 import dev.lovelace.loveshops.LoveShops;
 import dev.lovelace.loveshops.market.model.GuardState;
@@ -48,7 +49,7 @@ public final class GuardService {
         LoveEconomy eco = plugin.getEconomy().orElse(null);
         if (eco == null) return Result.ECONOMY_DOWN;
 
-        long cost = plugin.getMarketConfig().guardCostPerDay() * days;
+        long cost = NpcTax.apply(owner.getUniqueId(), plugin.getMarketConfig().guardCostPerDay() * days);
         Boolean paid = collectPayment(owner, p, eco, cost);
         if (paid == null) return Result.DB_ERROR;
         if (!paid) return Result.NO_MONEY;
