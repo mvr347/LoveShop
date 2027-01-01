@@ -1,5 +1,6 @@
 package dev.lovelace.loveshops.managers;
 
+import dev.lovelace.loveshops.utils.NpcTax;
 import dev.lovelace.loveshops.models.DaggerBooks;
 import dev.lovelace.loveshops.utils.ExternalItems;
 import dev.lovelace.loveshops.utils.Money;
@@ -671,6 +672,19 @@ public class LostCaravanManager {
                 + settleMinutes + " мин. для расчётов.</yellow>");
     }
 
+    /** What the leader of this lot paid; a bid placed before the tax existed has no record and cost its amount. */
+    private int chargedBid(LostCaravanLot lot) {
+        try (Connection conn = plugin.getDatabaseManager().getConnection()) {
+            PreparedStatement ps = conn.prepareStatement("SELECT bid_charged FROM lost_caravan_lots WHERE id = ?");
+            ps.setInt(1, lot.id());
+            ResultSet rs = ps.executeQuery();
+            if (rs.next() && rs.getInt(1) > 0) return rs.getInt(1);
+        } catch (SQLException e) {
+            plugin.getLogger().warning("Не прочитана оплата ставки лота #" + lot.id() + ": " + e.getMessage());
+        }
+        return lot.currentBid();
+    }
+
     /** Coins back to a player: straight into the inventory when they fit, otherwise into the pending payouts. */
     private void returnMoney(UUID uuid, @Nullable Player online, int amount, LoveEconomy eco) {
         if (amount <= 0) return;
@@ -688,7 +702,7 @@ public class LostCaravanManager {
         if (!"ACTIVE".equalsIgnoreCase(lot.status()) || lot.highestBidder() == null || lot.currentBid() <= 0) return;
         LoveEconomy eco = plugin.getEconomy().orElse(null);
         Player leader = Bukkit.getPlayer(lot.highestBidder());
-        returnMoney(lot.highestBidder(), leader, lot.currentBid(), eco);
+        returnMoney(lot.highestBidder(), leader, chargedBid(lot), eco);
         if (leader != null && leader.isOnline()) {
             MessageUtils.important(leader, "<yellow>[Потерянный Караван] Торги прерваны, ваша ставка возвращена.</yellow>");
         }
@@ -754,13 +768,16 @@ public class LostCaravanManager {
             return BidResult.TOO_LOW;
         }
 
+        // the bid stays "amount"; the bidder pays it with the reputation tax on top
+        int charged = NpcTax.apply(player.getUniqueId(), amount);
+        int previousCharged = lot.highestBidder() == null ? 0 : chargedBid(lot);
         LoveEconomy eco = plugin.getEconomy().orElse(null);
-        if (eco == null || !eco.has(player, amount)) {
+        if (eco == null || !eco.has(player, charged)) {
             return BidResult.NO_MONEY;
         }
 
         // 1. Списание ставки у нового лидера
-        if (!eco.charge(player, amount)) {
+        if (!eco.charge(player, charged)) {
             return BidResult.NO_MONEY;
         }
 
@@ -768,11 +785,12 @@ public class LostCaravanManager {
         // а предыдущий остаётся лидером (раньше монеты исчезали у обоих).
         try (Connection conn = plugin.getDatabaseManager().getConnection()) {
             PreparedStatement psLot = conn.prepareStatement("""
-                UPDATE lost_caravan_lots SET current_bid = ?, highest_bidder = ? WHERE id = ?
+                UPDATE lost_caravan_lots SET current_bid = ?, highest_bidder = ?, bid_charged = ? WHERE id = ?
             """);
             psLot.setInt(1, amount);
             psLot.setString(2, player.getUniqueId().toString());
-            psLot.setInt(3, lot.id());
+            psLot.setInt(3, charged);
+            psLot.setInt(4, lot.id());
             psLot.executeUpdate();
 
             PreparedStatement psBid = conn.prepareStatement("""
@@ -784,25 +802,25 @@ public class LostCaravanManager {
             psBid.executeUpdate();
         } catch (SQLException e) {
             plugin.getLogger().severe("Ошибка сохранения ставки: " + e.getMessage());
-            returnMoney(player.getUniqueId(), player, amount, eco);
+            returnMoney(player.getUniqueId(), player, charged, eco);
             return BidResult.DB_ERROR;
         }
 
         // 3. Возврат ставки предыдущему лидеру
-        if (lot.highestBidder() != null && lot.currentBid() > 0) {
+        if (lot.highestBidder() != null && previousCharged > 0) {
             Player prevBidder = Bukkit.getPlayer(lot.highestBidder());
             if (prevBidder != null && prevBidder.isOnline()) {
-                if (eco.canFit(prevBidder, lot.currentBid())) {
-                    eco.give(prevBidder, lot.currentBid());
+                if (eco.canFit(prevBidder, previousCharged)) {
+                    eco.give(prevBidder, previousCharged);
                     MessageUtils.important(prevBidder, "<yellow>[Потерянный Караван] Ваша ставка на ящик была перебита! Вам возвращено "
-                            + CoinFormat.formatGlyphs(eco, lot.currentBid()) + ".</yellow>");
+                            + CoinFormat.formatGlyphs(eco, previousCharged) + ".</yellow>");
                 } else {
-                    addPendingRefund(lot.highestBidder(), lot.currentBid());
+                    addPendingRefund(lot.highestBidder(), previousCharged);
                     MessageUtils.important(prevBidder, "<yellow>[Потерянный Караван] Ваша ставка на ящик была перебита! Ваш инвентарь полон, возврат "
-                            + CoinFormat.formatGlyphs(eco, lot.currentBid()) + " сохранён и ожидает вас у торговца.</yellow>");
+                            + CoinFormat.formatGlyphs(eco, previousCharged) + " сохранён и ожидает вас у торговца.</yellow>");
                 }
             } else {
-                addPendingRefund(lot.highestBidder(), lot.currentBid());
+                addPendingRefund(lot.highestBidder(), previousCharged);
             }
         }
 
@@ -828,7 +846,8 @@ public class LostCaravanManager {
 
         LostCaravanAuctionGui.refreshAll(plugin);
         player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1.2f, 1.5f);
-        MessageUtils.important(player, "<green>Вы сделали ставку " + CoinFormat.formatGlyphs(eco, amount) + "! Вы лидируете в торгах.</green>");
+        MessageUtils.important(player, "<green>Вы сделали ставку " + CoinFormat.formatGlyphs(eco, amount) + "! Вы лидируете в торгах.</green>"
+                + (charged == amount ? "" : " <gray>С налогом списано " + CoinFormat.formatGlyphs(eco, charged) + ".</gray>"));
         return BidResult.SUCCESS;
     }
 
@@ -850,8 +869,9 @@ public class LostCaravanManager {
             return false;
         }
 
+        int price = NpcTax.apply(player.getUniqueId(), lot.startingPrice());
         LoveEconomy eco = plugin.getEconomy().orElse(null);
-        if (eco == null || !eco.has(player, lot.startingPrice())) {
+        if (eco == null || !eco.has(player, price)) {
             MessageUtils.event(player, "<red>У вас недостаточно монет для покупки этого ящика!</red>");
             return false;
         }
@@ -885,7 +905,7 @@ public class LostCaravanManager {
             return false;
         }
 
-        if (!eco.charge(player, lot.startingPrice())) {
+        if (!eco.charge(player, price)) {
             try (Connection conn = plugin.getDatabaseManager().getConnection()) {
                 PreparedStatement psRev = conn.prepareStatement("UPDATE lost_caravan_lots SET status = 'PENDING', current_bid = 0, highest_bidder = NULL WHERE id = ?");
                 psRev.setInt(1, lot.id());
@@ -912,7 +932,7 @@ public class LostCaravanManager {
         LostCaravanInstantGui.refreshAll(plugin);
 
         MessageUtils.important(player, "<green>Вы успешно приобрели "
-                + (lot.secret() ? "Секретный Ящик" : "Ящик каравана") + " за " + CoinFormat.formatGlyphs(eco, lot.startingPrice()) + "!</green>");
+                + (lot.secret() ? "Секретный Ящик" : "Ящик каравана") + " за " + CoinFormat.formatGlyphs(eco, price) + "!</green>");
 
         // Проверяем, все ли ящики раскуплены
         boolean allSold = activeLots.stream().allMatch(l -> "SOLD".equalsIgnoreCase(l.status()));
@@ -936,7 +956,7 @@ public class LostCaravanManager {
         }
 
         LoveEconomy eco = plugin.getEconomy().orElse(null);
-        int entryFee = entryFee();
+        int entryFee = NpcTax.apply(uuid, entryFee());
         if (eco == null || !eco.has(player, entryFee)) {
             return RegisterResult.NO_FEE;
         }

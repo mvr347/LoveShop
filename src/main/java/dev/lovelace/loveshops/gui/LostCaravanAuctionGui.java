@@ -1,5 +1,6 @@
 package dev.lovelace.loveshops.gui;
 
+import dev.lovelace.loveshops.utils.NpcTax;
 import dev.lovelace.lovecore.api.economy.LoveEconomy;
 import dev.lovelace.loveshops.LoveShops;
 import dev.lovelace.loveshops.managers.LostCaravanManager;
@@ -194,6 +195,10 @@ public class LostCaravanAuctionGui implements InventoryHolder {
         String name = lang().text(nameKey, nameKv.toArray(new String[0]));
         List<String> lore = new ArrayList<>(lang().lines(leading ? "gui.lost.auction-bid-off-lore" : "gui.lost.auction-bid-lore",
                 "amount", CoinFormat.formatGlyphs(eco, amount)));
+        long charged = NpcTax.apply(player.getUniqueId(), amount);
+        if (charged != amount) {
+            lore.add("<gray>С налогом вы заплатите " + CoinFormat.formatGlyphs(eco, charged) + "</gray>");
+        }
         if (leading) {
             lore.addAll(LoreBlocks.blocked(lang().style(), "unavailable", lang().text("gui.lost.auction-bid-leading"),
                     LoreBlocks.hint(LoreBlocks.Click.LEFT, lang().text("gui.lost.auction-bid-click"))));

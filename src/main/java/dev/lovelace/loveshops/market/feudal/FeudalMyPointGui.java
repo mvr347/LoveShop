@@ -1,5 +1,6 @@
 package dev.lovelace.loveshops.market.feudal;
 
+import dev.lovelace.loveshops.utils.NpcTax;
 import dev.lovelace.loveshops.LoveShops;
 import dev.lovelace.loveshops.market.ClaimsLink;
 import dev.lovelace.loveshops.market.GuardService;
@@ -89,8 +90,9 @@ public final class FeudalMyPointGui extends MarketGui {
         boolean guardActive = point.guardState() == GuardState.ACTIVE && point.guardPaidUntil() > System.currentTimeMillis();
         long guardLeft = point.guardPaidUntil() - System.currentTimeMillis();
         String guardTime = guardActive ? duration(guardLeft) : t("gui-guard-unpaid");
-        long guardDayCost = plugin.getMarketConfig().guardCostPerDay();
-        long guardWeekCost = guardDayCost * 7;
+        long guardBase = plugin.getMarketConfig().guardCostPerDay();
+        long guardDayCost = NpcTax.apply(viewer.getUniqueId(), guardBase);
+        long guardWeekCost = NpcTax.apply(viewer.getUniqueId(), guardBase * 7);
         String guardDayStr = plugin.getMarketStyle().money(guardDayCost);
         String guardWeekStr = plugin.getMarketStyle().money(guardWeekCost);
 

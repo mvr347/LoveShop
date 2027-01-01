@@ -1,5 +1,6 @@
 package dev.lovelace.loveshops.gui;
 
+import dev.lovelace.loveshops.utils.NpcTax;
 import dev.lovelace.lovecore.api.economy.LoveEconomy;
 import dev.lovelace.loveshops.LoveShops;
 import dev.lovelace.loveshops.managers.LostCaravanManager;
@@ -78,7 +79,7 @@ public class LostCaravanEntryGui implements InventoryHolder {
             GuiUtils.putIfChanged(inventory, i, filler);
         }
 
-        int fee = plugin.getLostCaravanManager().entryFee();
+        int fee = NpcTax.apply(player.getUniqueId(), plugin.getLostCaravanManager().entryFee());
         LoveEconomy eco = plugin.getEconomy().orElse(null);
 
         int refund = plugin.getConfig().getInt("caravan.lost.entry-fee.refund-percent-if-no-win", 50);

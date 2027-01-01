@@ -1,5 +1,6 @@
 package dev.lovelace.loveshops.gui;
 
+import dev.lovelace.loveshops.utils.NpcTax;
 import dev.lovelace.lovecore.api.economy.LoveEconomy;
 import dev.lovelace.loveshops.LoveShops;
 import dev.lovelace.loveshops.managers.LostCaravanManager;
@@ -102,7 +103,7 @@ public class LostCaravanInstantGui implements InventoryHolder {
                 if (meta != null) {
                     List<Component> lore = new ArrayList<>();
                     String crate = lot.secret() ? lang().text("gui.lost.crate-secret") : lang().text("gui.lost.crate-number", "number", String.valueOf(i + 1));
-                    for (String line : lang().lines("gui.lost.instant-lot", "crate", crate, "price", CoinFormat.formatGlyphs(eco, lot.startingPrice()))) {
+                    for (String line : lang().lines("gui.lost.instant-lot", "crate", crate, "price", CoinFormat.formatGlyphs(eco, NpcTax.apply(player.getUniqueId(), lot.startingPrice())))) {
                         lore.add(GuiUtils.line(player, line));
                     }
                     meta.lore(lore);
