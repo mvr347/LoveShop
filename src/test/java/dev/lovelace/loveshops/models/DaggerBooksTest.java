@@ -11,8 +11,8 @@ class DaggerBooksTest {
     @Test
     void everyDaggerEnchantLevelIsAnExternalBook() {
         var books = DaggerBooks.all();
-        assertEquals(13, books.size());
-        assertEquals(13, books.stream().map(DaggerBooks::id).distinct().count());
+        assertEquals(18, books.size());
+        assertEquals(18, books.stream().map(DaggerBooks::id).distinct().count());
         for (DaggerBooks book : books) assertTrue(ExternalItems.handles(book.externalId()), book.externalId());
         assertEquals("lovetweaks:book:ten:2", new DaggerBooks("ten", "Тень", 2).externalId());
     }

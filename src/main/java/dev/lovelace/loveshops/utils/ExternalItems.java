@@ -21,6 +21,7 @@ import java.util.logging.Logger;
  *   lovetweaks:purification             the purification potion (LoveTweaks {@code PurificationPotion.create()})
  *   loveessential:traveler_ticket       the traveler ticket (LoveEssentialService#travelerTicket)
  *   loveadaptation:potion:&lt;1|2&gt;         the adaptation potion of that level (LoveAdaptation PotionManager)
+ *   executableitems:&lt;id&gt;                 an ExecutableItems item
  * </pre>
  */
 public final class ExternalItems {
@@ -34,7 +35,7 @@ public final class ExternalItems {
         if (id == null) return false;
         String s = id.trim().toLowerCase(Locale.ROOT);
         return s.startsWith("lovebrew:") || s.equals("lovetweaks:purification") || s.startsWith("lovetweaks:book:")
-                || s.equals("loveessential:traveler_ticket") || s.startsWith("loveadaptation:potion:");
+                || s.equals("loveessential:traveler_ticket") || s.startsWith("executableitems:") || s.startsWith("loveadaptation:potion:");
     }
 
     /** The item, or {@code null} when the plugin / recipe / API is not there. Main thread only. */
@@ -50,6 +51,7 @@ public final class ExternalItems {
                 case "lovetweaks" -> stack = parts.length > 2 ? enchantBook(parts) : purification();
                 case "loveessential" -> stack = travelerTicket();
                 case "loveadaptation" -> stack = adaptation(parts);
+                case "executableitems" -> stack = parts.length == 2 ? executableItem(parts[1].trim()) : null;
                 default -> { }
             }
         } catch (Throwable t) {
@@ -143,6 +145,20 @@ public final class ExternalItems {
         Object manager = Class.forName("me.lovelace.LoveAdaptation.managers.PluginManager", true, loader).getMethod("getInstance").invoke(null);
         Object potions = manager.getClass().getMethod("getPotionManager").invoke(manager);
         return (ItemStack) potions.getClass().getMethod("createAdaptationPotion", int.class).invoke(potions, level);
+    }
+
+    private static ItemStack executableItem(String id) throws Exception {
+        Plugin plugin = Bukkit.getPluginManager().getPlugin("ExecutableItems");
+        if (plugin == null || !plugin.isEnabled()) return null;
+        Class<?> api = Class.forName("com.ssomar.score.api.executableitems.ExecutableItemsAPI", true, plugin.getClass().getClassLoader());
+        var getManager = api.getMethod("getExecutableItemsManager");
+        Object manager = getManager.invoke(null);
+        if (manager == null) return null;
+        Object found = getManager.getReturnType().getMethod("getExecutableItem", String.class).invoke(manager, id);
+        if (!(found instanceof Optional<?> item) || item.isEmpty()) return null;
+        Class<?> type = Class.forName("com.ssomar.score.api.executableitems.config.ExecutableItemInterface", true, api.getClassLoader());
+        Object stack = type.getMethod("buildItem", int.class, Optional.class).invoke(item.get(), 1, Optional.empty());
+        return stack instanceof ItemStack built && !built.getType().isAir() ? built : null;
     }
 
     /** A service of another plugin by class name, loaded through that plugin's class loader. */
