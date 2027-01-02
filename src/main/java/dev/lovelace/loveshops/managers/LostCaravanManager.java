@@ -2,6 +2,7 @@ package dev.lovelace.loveshops.managers;
 
 import dev.lovelace.loveshops.utils.NpcTax;
 import dev.lovelace.loveshops.models.DaggerBooks;
+import dev.lovelace.loveshops.models.EiPotions;
 import dev.lovelace.loveshops.utils.ExternalItems;
 import dev.lovelace.loveshops.utils.Money;
 import dev.lovelace.lovecore.api.economy.LoveEconomy;
@@ -1283,6 +1284,15 @@ public class LostCaravanManager {
                     if (item == null) return;
                     giveOrDropItem(player, item);
                     bonusLines.add(book.name() + " <light_purple>x1</light_purple>");
+                });
+
+        EiPotions.bonus(plugin.getConfig().getDouble(
+                        "caravan.lost.potions.chance-percent." + (isSecret ? "secret" : "default"), isSecret ? 20.0 : 8.0), random)
+                .ifPresent(potion -> {
+                    ItemStack item = ExternalItems.resolve(potion.externalId(), 1);
+                    if (item == null) return;
+                    giveOrDropItem(player, item);
+                    bonusLines.add(potion.name() + " <light_purple>x1</light_purple>");
                 });
 
         MessageUtils.sendMessage(player, "<gold>══════════════════════════════════</gold>");

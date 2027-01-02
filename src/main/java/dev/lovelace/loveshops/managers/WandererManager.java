@@ -10,6 +10,7 @@ import dev.lovelace.loveshops.LoveShops;
 import dev.lovelace.loveshops.models.WandererDeal;
 import dev.lovelace.loveshops.models.WandererDealItem;
 import dev.lovelace.loveshops.models.DaggerBooks;
+import dev.lovelace.loveshops.models.EiPotions;
 import dev.lovelace.loveshops.utils.ExternalItems;
 import dev.lovelace.loveshops.models.WandererItemConfig;
 import dev.lovelace.loveshops.models.WandererItemQuality;
@@ -438,6 +439,7 @@ public class WandererManager {
         }
 
         addDaggerBooks(pool);
+        addPotions(pool);
         return pool;
     }
 
@@ -455,6 +457,22 @@ public class WandererManager {
             int price = plugin.getPricesManager().getWandererPrice(book.id(), (int) Math.min(Integer.MAX_VALUE, scaled));
             pool.add(new WandererItemConfig(book.id(), "ENCHANTED_BOOK", book.name(), null, null, price, 1, weight,
                     null, book.externalId(), WandererRequestCategory.ENCHANTMENTS.name()));
+        }
+    }
+
+    /** Settings under {@code wanderer.potions}; the defaults here serve a config written before the section existed. */
+    private void addPotions(List<WandererItemConfig> pool) {
+        var cfg = plugin.getConfig();
+        int weight = cfg.getInt("wanderer.potions.weight", 6);
+        if (!cfg.getBoolean("wanderer.potions.enabled", true) || weight <= 0) return;
+        for (EiPotions potion : EiPotions.all()) {
+            // No ExecutableItems: the entry is left out, so a player never pays for a plain bottle.
+            if (ExternalItems.resolve(potion.externalId(), 1) == null) continue;
+            long scaled = Math.max(0L, Math.round(parsePoolPrice(cfg.get("wanderer.potions.price", 120))
+                    * Math.max(0.0, cfg.getDouble("wanderer.price-scale", 8.0))));
+            int price = plugin.getPricesManager().getWandererPrice(potion.id(), (int) Math.min(Integer.MAX_VALUE, scaled));
+            pool.add(new WandererItemConfig(potion.id(), "POTION", potion.name(), null, null, price, 1, weight,
+                    null, potion.externalId(), WandererRequestCategory.RARE.name()));
         }
     }
 

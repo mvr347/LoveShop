@@ -7,7 +7,7 @@ import java.util.Optional;
 import java.util.Random;
 
 /**
- * The LoveTweaks dagger enchant books the Wanderer can bring. They are built in code, not listed in
+ * The LoveTweaks enchant books the Wanderer can bring. They are built in code, not listed in
  * {@code wanderer.items-pool}: a server's existing list is never extended by an update.
  */
 public record DaggerBooks(String enchant, String title, int level) {
@@ -23,6 +23,10 @@ public record DaggerBooks(String enchant, String title, int level) {
         add(books, "ten", "Тень", 2);
         add(books, "krovopiyca", "Кровопийца", 1);
         add(books, "zhazhda_krovi", "Жажда крови", 2);
+        // 2027-01-02: weapon and chestplate enchants that replaced the broken ExecutableItems books.
+        add(books, "krovotochenie", "Кровотечение", 2);
+        add(books, "bronelom", "Бронеломщик", 2);
+        add(books, "tverdost", "Твёрдость", 1);
         return books;
     }
 
