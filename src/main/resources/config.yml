@@ -440,6 +440,145 @@ wanderer:
   # Пул предметов, которые может принести Странник. category — см. personal-request выше:
   # TOOLS / ARMOR / ENCHANTMENTS / RARE (по умолчанию RARE, если не указано).
   items-pool:
+    # 2027-01-02 (владелец): Незер и Энд закрыты, их ресурсы и редкости обычного мира продаёт Странник.
+    - id: nether_wart_pack
+      material: NETHER_WART
+      price: 30
+      amount: 4
+      weight: 30
+      category: RARE
+    - id: soul_sand_pack
+      material: SOUL_SAND
+      price: 30
+      amount: 8
+      weight: 20
+      category: RARE
+    - id: blaze_powder_pack
+      material: BLAZE_POWDER
+      price: 40
+      amount: 3
+      weight: 25
+      category: RARE
+    - id: blaze_rod_pack
+      material: BLAZE_ROD
+      price: 50
+      amount: 2
+      weight: 18
+      category: RARE
+    - id: glowstone_dust_pack
+      material: GLOWSTONE_DUST
+      price: 35
+      amount: 8
+      weight: 28
+      category: RARE
+    - id: magma_cream_pack
+      material: MAGMA_CREAM
+      price: 35
+      amount: 3
+      weight: 22
+      category: RARE
+    - id: ghast_tear_pack
+      material: GHAST_TEAR
+      price: 60
+      amount: 1
+      weight: 15
+      category: RARE
+    - id: crimson_fungus_pack
+      material: CRIMSON_FUNGUS
+      price: 25
+      amount: 4
+      weight: 20
+      category: RARE
+    - id: chorus_fruit_pack
+      material: CHORUS_FRUIT
+      price: 40
+      amount: 4
+      weight: 20
+      category: RARE
+    - id: dragon_breath_pack
+      material: DRAGON_BREATH
+      price: 90
+      amount: 1
+      weight: 10
+      category: RARE
+    - id: wither_rose_pack
+      material: WITHER_ROSE
+      price: 90
+      amount: 1
+      weight: 10
+      category: RARE
+    - id: quartz_pack
+      material: QUARTZ
+      price: 30
+      amount: 8
+      weight: 28
+      category: RARE
+    - id: shulker_shell_pack
+      material: SHULKER_SHELL
+      price: 200
+      amount: 2
+      weight: 10
+      category: RARE
+    - id: netherite_upgrade_pack
+      material: NETHERITE_UPGRADE_SMITHING_TEMPLATE
+      price: 300
+      amount: 1
+      weight: 8
+      category: RARE
+    - id: crying_obsidian_pack
+      material: CRYING_OBSIDIAN
+      price: 60
+      amount: 2
+      weight: 15
+      category: RARE
+    - id: name_tag_pack
+      material: NAME_TAG
+      price: 60
+      amount: 1
+      weight: 20
+      category: RARE
+    - id: saddle_pack
+      material: SADDLE
+      price: 50
+      amount: 1
+      weight: 20
+      category: RARE
+    - id: heart_of_the_sea_pack
+      material: HEART_OF_THE_SEA
+      price: 180
+      amount: 1
+      weight: 10
+      category: RARE
+    - id: nautilus_shell_pack
+      material: NAUTILUS_SHELL
+      price: 40
+      amount: 2
+      weight: 18
+      category: RARE
+    - id: sponge_pack
+      material: SPONGE
+      price: 60
+      amount: 2
+      weight: 15
+      category: RARE
+    - id: trial_key_pack
+      material: TRIAL_KEY
+      price: 90
+      amount: 1
+      weight: 12
+      category: RARE
+    - id: echo_shard_pack
+      material: ECHO_SHARD
+      price: 150
+      amount: 2
+      weight: 8
+      category: RARE
+    - id: breeze_rod_pack
+      material: BREEZE_ROD
+      price: 50
+      amount: 3
+      weight: 18
+      category: RARE
     # --- RARE (Редкие предметы, артефакты и расходники) ---
     - id: "blood_sword"
       material: "NETHERITE_SWORD"
@@ -1234,6 +1373,55 @@ caravan:
         secret: 15
     crates:
       default:
+        # 2027-01-02 (владелец): ресурсы закрытых Незера и Энда.
+        nether_wart:
+          material: NETHER_WART
+          chance: 100
+          weight: 40
+          min: 4
+          max: 12
+        glowstone_dust:
+          material: GLOWSTONE_DUST
+          chance: 100
+          weight: 30
+          min: 6
+          max: 16
+        quartz:
+          material: QUARTZ
+          chance: 100
+          weight: 30
+          min: 8
+          max: 24
+        blaze_powder:
+          material: BLAZE_POWDER
+          chance: 100
+          weight: 20
+          min: 2
+          max: 6
+        soul_sand:
+          material: SOUL_SAND
+          chance: 100
+          weight: 15
+          min: 4
+          max: 12
+        chorus_fruit:
+          material: CHORUS_FRUIT
+          chance: 100
+          weight: 15
+          min: 4
+          max: 10
+        name_tag:
+          material: NAME_TAG
+          chance: 100
+          weight: 10
+          min: 1
+          max: 1
+        saddle:
+          material: SADDLE
+          chance: 100
+          weight: 10
+          min: 1
+          max: 1
         iron:
           material: IRON_INGOT
           rarity: common
@@ -1348,6 +1536,55 @@ caravan:
           min: 1
           max: 1
       secret:
+        # 2027-01-02 (владелец): ресурсы закрытых Незера и Энда.
+        blaze_rod:
+          material: BLAZE_ROD
+          chance: 100
+          weight: 45
+          min: 3
+          max: 8
+        ghast_tear:
+          material: GHAST_TEAR
+          chance: 100
+          weight: 30
+          min: 1
+          max: 3
+        magma_cream:
+          material: MAGMA_CREAM
+          chance: 100
+          weight: 30
+          min: 3
+          max: 8
+        dragon_breath:
+          material: DRAGON_BREATH
+          chance: 100
+          weight: 25
+          min: 1
+          max: 3
+        wither_rose:
+          material: WITHER_ROSE
+          chance: 100
+          weight: 20
+          min: 1
+          max: 2
+        shulker_shell:
+          material: SHULKER_SHELL
+          chance: 100
+          weight: 20
+          min: 1
+          max: 2
+        netherite_upgrade_smithing_template:
+          material: NETHERITE_UPGRADE_SMITHING_TEMPLATE
+          chance: 100
+          weight: 20
+          min: 1
+          max: 1
+        heart_of_the_sea:
+          material: HEART_OF_THE_SEA
+          chance: 100
+          weight: 15
+          min: 1
+          max: 1
         netherite:
           material: NETHERITE_INGOT
           rarity: common
